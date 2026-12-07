@@ -4,6 +4,7 @@ using Market.Domain.Entities.Catalog;
 using Market.Domain.Entities.Finance;
 using Market.Domain.Entities.Sales;
 using Market.Domain.Entities.Identity;
+using Market.Domain.Entities.Inventory;
 
 namespace Market.Infrastructure.Database.Seeders;
 
@@ -32,6 +33,7 @@ public static class DynamicDataSeeder
         await SeedProductCategoriesAsync(context);
         await SeedUsersAsync(context);
         await SeedProductsAsync(context);
+        await SeedSuppliersAsync(context);
         await SeedOrdersAsync(context);
         await SeedPromotionsAsync(context);
         await SeedExchangeRatesAsync(context);
@@ -447,6 +449,49 @@ public static class DynamicDataSeeder
         await context.SaveChangesAsync();
 
         Console.WriteLine($"✅ Dynamic seed: {products.Count} products added.");
+    }
+
+    private static async Task SeedSuppliersAsync(DatabaseContext context)
+    {
+        if (await context.Suppliers.AnyAsync())
+            return;
+
+        var currencyIds = await context.Currencies.Where(c => c.Code == "BAM" || c.Code == "EUR").ToDictionaryAsync(c => c.Code, c => c.Id);
+
+        context.Suppliers.AddRange(
+            new SupplierEntity
+            {
+                Name = "Bosna Namještaj d.o.o.",
+                ContactPerson = "Amra Hodžić",
+                Email = "nabavka@bosnanamjestaj.ba",
+                Phone = "+387 33 123 456",
+                City = "Sarajevo",
+                TaxNumber = "4200000000001",
+                DefaultCurrencyId = currencyIds["BAM"],
+                IsActive = true,
+                CreatedAtUtc = DateTime.UtcNow
+            },
+            new SupplierEntity
+            {
+                Name = "TechImport GmbH",
+                Email = "orders@techimport.de",
+                City = "München",
+                DefaultCurrencyId = currencyIds["EUR"],
+                IsActive = true,
+                CreatedAtUtc = DateTime.UtcNow
+            },
+            new SupplierEntity
+            {
+                Name = "Stari Dobavljač d.o.o.",
+                Email = "info@staridobavljac.ba",
+                City = "Mostar",
+                DefaultCurrencyId = currencyIds["BAM"],
+                IsActive = false,
+                CreatedAtUtc = DateTime.UtcNow
+            }
+        );
+        await context.SaveChangesAsync();
+        Console.WriteLine("✅ Dynamic seed: suppliers added.");
     }
 
     /// <summary>
