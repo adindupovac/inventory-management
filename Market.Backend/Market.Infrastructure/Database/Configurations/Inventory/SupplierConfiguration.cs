@@ -12,7 +12,7 @@ namespace Market.Infrastructure.Database.Configurations.Inventory
             builder.ToTable("Suppliers");
 
             builder.Property(x => x.Name).IsRequired().HasMaxLength(SupplierEntity.Constraints.NameMaxLength);
-            builder.Property(x => x.Email).IsRequired().HasMaxLength(SupplierEntity.Constraints.EmailmaxLength);
+            builder.Property(x => x.Email).IsRequired().HasMaxLength(SupplierEntity.Constraints.EmailMaxLength);
             builder.Property(x => x.ContactPerson).HasMaxLength(SupplierEntity.Constraints.ContactPersonMaxLength);
             builder.Property(x => x.Phone).HasMaxLength(SupplierEntity.Constraints.PhoneMaxLength);
             builder.Property(x => x.Address).HasMaxLength(SupplierEntity.Constraints.AddressMaxLength);

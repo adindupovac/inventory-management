@@ -1,0 +1,31 @@
+﻿using Market.Application.Modules.Catalog.ProductCategories.Commands.Create;
+using Market.Application.Modules.Catalog.ProductCategories.Queries.GetById;
+using Market.Application.Modules.Inventory.Suppliers.Commands.Create;
+using Market.Application.Modules.Inventory.Suppliers.Queries.GetById;
+using Market.Shared.Constants;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Market.API.Controllers
+{
+    [ApiController]
+    [Authorize]
+    [Route("[controller]")]
+    public class SuppliersController(ISender sender) : ControllerBase
+    {
+        [HttpPost]
+        public async Task<ActionResult<int>> Create(CreateSupplierCommand command, CancellationToken ct)
+        {
+            int id = await sender.Send(command, ct);
+
+            return CreatedAtAction(nameof(GetById), new { id }, new { id });
+        }
+
+        [HttpGet("{id:int}")]
+        public async Task<GetSupplierByIdQueryDto> GetById(int id, CancellationToken ct)
+        {
+            var category = await sender.Send(new GetSupplierByIdQuery { Id = id }, ct);
+            return category; // if NotFoundException -> 404 via middleware
+        }
+    }
+}

@@ -26,7 +26,7 @@ namespace Market.Domain.Entities.Inventory
         {
             public const int NameMaxLength = 150;
             public const int ContactPersonMaxLength = 100;
-            public const int EmailmaxLength = 254;
+            public const int EmailMaxLength = 254;
             public const int PhoneMaxLength = 30;
             public const int AddressMaxLength = 200;
             public const int CityMaxLength = 100;
