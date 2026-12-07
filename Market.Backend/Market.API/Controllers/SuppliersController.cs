@@ -1,7 +1,9 @@
 ﻿using Market.Application.Modules.Catalog.ProductCategories.Commands.Create;
 using Market.Application.Modules.Catalog.ProductCategories.Queries.GetById;
+using Market.Application.Modules.Catalog.ProductCategories.Queries.List;
 using Market.Application.Modules.Inventory.Suppliers.Commands.Create;
 using Market.Application.Modules.Inventory.Suppliers.Queries.GetById;
+using Market.Application.Modules.Inventory.Suppliers.Queries.List;
 using Market.Shared.Constants;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -27,5 +29,8 @@ namespace Market.API.Controllers
             var category = await sender.Send(new GetSupplierByIdQuery { Id = id }, ct);
             return category; // if NotFoundException -> 404 via middleware
         }
+
+        [HttpGet]
+        public Task<PageResult<ListSuppliersQueryDto>> List([FromQuery] ListSuppliersQuery query, CancellationToken ct) => sender.Send(query, ct);
     }
 }
