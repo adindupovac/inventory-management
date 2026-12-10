@@ -28,6 +28,15 @@ public class ProductConfiguration : IEntityTypeConfiguration<ProductEntity>
             .Property(x => x.ImageUrl)
             .HasMaxLength(ProductEntity.Constraints.ImageUrlMaxLength);
 
+        builder
+            .Property(x => x.Sku)
+            .IsRequired()
+            .HasMaxLength(ProductEntity.Constraints.SkuMaxLength);
+
+        builder
+            .Property(x => x.PurchasePrice)
+            .HasPrecision(18, 2);
+
         // Product names are unique (the create/update handlers check it first and return 409;
         // this index is the last guard for two simultaneous requests).
         // Unique only among non-deleted products: a soft-deleted product keeps its row,
@@ -35,6 +44,12 @@ public class ProductConfiguration : IEntityTypeConfiguration<ProductEntity>
         // The default SQL Server collation is case-insensitive, like the check in the handlers.
         builder
             .HasIndex(x => x.Name)
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+
+        // SKU is unique among non-deleted products (same reasoning as Name above).
+        builder
+            .HasIndex(x => x.Sku)
             .IsUnique()
             .HasFilter("[IsDeleted] = 0");
 

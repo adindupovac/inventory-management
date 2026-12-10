@@ -13,8 +13,8 @@ public sealed class GetOrderByIdQueryDto
     public required decimal TotalAmount { get; set; }
     public required string? Note { get; set; }
     public required List<GetByIdOrderQueryDtoItem> Items { get; set; }
-
 }
+
 public sealed class GetByIdOrderQueryDtoUser
 {
     public required string UserFirstname { get; set; }
@@ -27,13 +27,12 @@ public class GetByIdOrderQueryDtoItem
 {
     public required int Id { get; set; }
     public required GetByIdOrderQueryDtoItemProduct Product { get; set; }
-    public required decimal Quantity { get; set; }
+    public required int Quantity { get; set; }
     public required decimal UnitPrice { get; set; }
     public required decimal Subtotal { get; set; }
     public required decimal? DiscountAmount { get; set; }
     public required decimal? DiscountPercent { get; set; }
     public required decimal Total { get; set; }
-
 }
 
 public class GetByIdOrderQueryDtoItemProduct
@@ -41,5 +40,4 @@ public class GetByIdOrderQueryDtoItemProduct
     public required int ProductId { get; set; }
     public required string ProductName { get; set; }
     public required string ProductCategoryName { get; set; }
-
 }

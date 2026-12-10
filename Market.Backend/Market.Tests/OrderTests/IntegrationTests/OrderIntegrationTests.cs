@@ -44,7 +44,7 @@ public class OrderIntegrationTests
     {
         var response = await client.PostAsJsonAsync("/Orders", new
         {
-            Items = new[] { new { ProductId = productId, Quantity = 2m } }
+            Items = new[] { new { ProductId = productId, Quantity = 2 } }
         });
         response.EnsureSuccessStatusCode();
 
@@ -65,7 +65,7 @@ public class OrderIntegrationTests
         // Act: the same item (Id), another product
         var response = await admin.PutAsJsonAsync($"/Orders/{orderId}", new
         {
-            Items = new[] { new { Id = itemId, ProductId = secondProductId, Quantity = 2m } }
+            Items = new[] { new { Id = itemId, ProductId = secondProductId, Quantity = 2 } }
         });
         var order = await admin.GetFromJsonAsync<GetOrderByIdQueryDto>($"/Orders/{orderId}");
 
@@ -96,7 +96,7 @@ public class OrderIntegrationTests
         // Act
         var response = await admin.PutAsJsonAsync($"/Orders/{orderId}", new
         {
-            Items = new[] { new { Id = itemId, ProductId = disabledProductId, Quantity = 1m } }
+            Items = new[] { new { Id = itemId, ProductId = disabledProductId, Quantity = 1 } }
         });
 
         // Assert
