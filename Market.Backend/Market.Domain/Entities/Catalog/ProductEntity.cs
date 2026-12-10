@@ -49,11 +49,6 @@ public class ProductEntity : BaseEntity
     /// </summary>
     public string? ImageUrl { get; set; }
 
-
-    // Many-to-many: Users who favorited this product
-    public ICollection<UserProductFavoriteEntity> FavoritedByUsers { get; private set; } = new List<UserProductFavoriteEntity>();
-
-
     ///// <summary>
     ///// Collection of order items.
     /////
@@ -61,7 +56,6 @@ public class ProductEntity : BaseEntity
 
     ///// </summary>
     //public IReadOnlyCollection<OrderItemEntity> Items { get; set; } = new List<OrderItemEntity>();
-
 
     /// <summary>
     /// Single source of truth for technical/business constraints.
