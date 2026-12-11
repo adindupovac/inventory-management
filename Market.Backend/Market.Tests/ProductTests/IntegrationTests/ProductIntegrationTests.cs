@@ -34,6 +34,7 @@ public class ProductIntegrationTests
         var response = await adminClient.PostAsJsonAsync("/Products", new
         {
             Name = name,
+            Sku = $"T-{Guid.NewGuid():N}",
             Price = 10m,
             StockQuantity = 5,
             CategoryId = categories!.Items[0].Id,
@@ -76,7 +77,7 @@ public class ProductIntegrationTests
         // Act
         var available = await admin.GetFromJsonAsync<CheckProductNameAvailabilityQueryDto>(
             $"/Products/name-available?name={name.ToUpperInvariant()}");
-        var response = await admin.PostAsJsonAsync("/Products", new { Name = name.ToUpperInvariant(), Price = 1m, CategoryId = 1 });
+        var response = await admin.PostAsJsonAsync("/Products", new { Name = name.ToUpperInvariant(), Sku = $"T-{Guid.NewGuid():N}", Price = 1m, CategoryId = 1 });
 
         // Assert
         // (the unique name needs the database, so the handler checks it: 409, not a field error from the validator)
@@ -97,7 +98,7 @@ public class ProductIntegrationTests
         await CreateProductAsync(admin, first, isEnabled: true);
         var secondId = await CreateProductAsync(admin, second, isEnabled: true);
         var categories = await admin.GetFromJsonAsync<PageResult<ListProductCategoriesQueryDto>>("/ProductCategories?onlyEnabled=true");
-        object Body(string name) => new { Name = name, Price = 10m, StockQuantity = 5, CategoryId = categories!.Items[0].Id, IsEnabled = true };
+        object Body(string name) => new { Name = name, Sku = $"T-{Guid.NewGuid():N}", Price = 10m, StockQuantity = 5, CategoryId = categories!.Items[0].Id, IsEnabled = true };
 
         // Act
         var duplicate = await admin.PutAsJsonAsync($"/Products/{secondId}", Body(first.ToUpperInvariant()));
@@ -157,5 +158,94 @@ public class ProductIntegrationTests
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var error = await response.Content.ReadFromJsonAsync<ErrorDto>();
         Assert.Equal("file", Assert.Single(error!.Errors!).Field);
+    }
+
+    [Fact]
+    public async Task Post_Product_DuplicateSkuInDifferentCase_ShouldReturnConflict()
+    {
+        // Arrange
+        var admin = await _factory.GetAuthenticatedClientAsync();
+        var categories = await admin.GetFromJsonAsync<PageResult<ListProductCategoriesQueryDto>>(
+            "/ProductCategories?onlyEnabled=true");
+        var sku = $"dup-{Guid.NewGuid():N}";
+        object Body(string name, string sku) => new
+        {
+            Name = name,
+            Sku = sku,
+            Price = 10m,
+            PurchasePrice = 8m,
+            StockQuantity = 5,
+            CategoryId = categories!.Items[0].Id
+        };
+
+        var first = await admin.PostAsJsonAsync("/Products", Body($"Sku A {Guid.NewGuid():N}", sku));
+        first.EnsureSuccessStatusCode();
+
+        // Act: another product with the same SKU in upper case
+        var response = await admin.PostAsJsonAsync
+            ("/Products", Body($"Sku B {Guid.NewGuid():N}", sku.ToUpperInvariant()));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<ErrorDto>();
+        Assert.Equal("Proizvod sa ovom šifrom već postoji.", error!.Message);
+    }
+
+    [Theory]
+    [InlineData(-1, 10, "price")]
+    [InlineData(10, -1, "purchasePrice")]
+    public async Task Post_Product_NegativePrice_ShouldReturnFieldError
+        (int price, int purchasePrice, string field)
+    {
+        // Arrange
+        var admin = await _factory.GetAuthenticatedClientAsync();
+        var categories = await admin.GetFromJsonAsync<PageResult<ListProductCategoriesQueryDto>>(
+            "/ProductCategories?onlyEnabled=true");
+
+        // Act
+        var response = await admin.PostAsJsonAsync("/Products", new
+        {
+            Name = $"Negative {Guid.NewGuid():N}",
+            Sku = $"T-{Guid.NewGuid():N}",
+            Price = price,
+            PurchasePrice = purchasePrice,
+            StockQuantity = 5,
+            CategoryId = categories!.Items[0].Id
+        });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<ErrorDto>();
+        Assert.Equal(field, Assert.Single(error!.Errors!).Field);
+    }
+
+    [Fact]
+    public async Task Get_Products_BelowMinStock_ReturnsOnlyProductsUnderThreshold()
+    {
+        // Arrange
+        var admin = await _factory.GetAuthenticatedClientAsync();
+        var categories = await admin.GetFromJsonAsync<PageResult<ListProductCategoriesQueryDto>>(
+            "/ProductCategories?onlyEnabled=true");
+        var prefix = $"Min {Guid.NewGuid():N}";
+        object Body(string suffix, int stock, int? min) => new
+        {
+            Name = $"{prefix} {suffix}",
+            Sku = $"T-{Guid.NewGuid():N}",
+            Price = 10m,
+            StockQuantity = stock,
+            MinStockLevel = min,
+            CategoryId = categories!.Items[0].Id
+        };
+
+        (await admin.PostAsJsonAsync("/Products", Body("low", 2, 5))).EnsureSuccessStatusCode();
+        (await admin.PostAsJsonAsync("/Products", Body("ok", 10, 5))).EnsureSuccessStatusCode();
+        (await admin.PostAsJsonAsync("/Products", Body("none", 0, null))).EnsureSuccessStatusCode();
+
+        // Act
+        var list = await admin.GetFromJsonAsync<PageResult<ListProductsQueryDto>>(
+            $"/Products?belowMinStock=true&search={prefix}");
+
+        // Assert
+        Assert.Equal($"{prefix} low", Assert.Single(list!.Items).Name);
     }
 }

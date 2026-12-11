@@ -22,6 +22,10 @@ public sealed class UpdateProductCommandHandler(IAppDbContext ctx)
         if (await ctx.Products.AnyAsync(p => p.Id != request.Id && p.Name.ToLower() == normalized, ct))
             throw new MarketConflictException("Proizvod sa ovim nazivom već postoji.");
 
+        var sku = request.Sku.Trim().ToUpperInvariant();
+        if (await ctx.Products.AnyAsync(p => p.Id != request.Id && p.Sku == sku, ct))
+            throw new MarketConflictException("Proizvod sa ovom šifrom već postoji.");
+
         var productCategory = await ctx.ProductCategories
           .Where(x => x.Id == request.CategoryId)
           .FirstOrDefaultAsync(ct);
@@ -40,6 +44,9 @@ public sealed class UpdateProductCommandHandler(IAppDbContext ctx)
         entity.Name = name;
         entity.Description = request.Description?.Trim();
         entity.Price = request.Price;
+        entity.Sku = sku;
+        entity.PurchasePrice = request.PurchasePrice;
+        entity.MinStockLevel = request.MinStockLevel;
         entity.StockQuantity = request.StockQuantity;
         entity.CategoryId = request.CategoryId;
         entity.IsEnabled = request.IsEnabled;

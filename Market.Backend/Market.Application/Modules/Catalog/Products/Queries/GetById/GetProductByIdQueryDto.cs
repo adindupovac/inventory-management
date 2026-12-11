@@ -5,6 +5,9 @@ public class GetProductByIdQueryDto
     public required int Id { get; init; }
     public required string Name { get; init; }
     public required string? Description { get; set; }
+    public required string Sku { get; set; }
+    public required decimal PurchasePrice { get; set; }
+    public required int? MinStockLevel { get; set; }
     public required decimal Price { get; set; }
     public required int StockQuantity { get; set; }
     public required string CategoryName { get; set; } //<-- treba poboljsati

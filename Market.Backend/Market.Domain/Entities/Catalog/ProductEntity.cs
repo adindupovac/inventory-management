@@ -49,10 +49,21 @@ public class ProductEntity : BaseEntity
     /// </summary>
     public string? ImageUrl { get; set; }
 
+    /// <summary>
+    /// Stock keeping unit, the product's unique code (e.g. RAC-001).
+    /// </summary>
+    public string Sku { get; set; } = string.Empty;
 
-    // Many-to-many: Users who favorited this product
-    public ICollection<UserProductFavoriteEntity> FavoritedByUsers { get; private set; } = new List<UserProductFavoriteEntity>();
+    /// <summary>
+    /// Purchase price (nabavna cijena) paid to the supplier.
+    /// </summary>
+    public decimal PurchasePrice { get; set; }
 
+    /// <summary>
+    /// Minimum stock level. When StockQuantity drops below it, the product needs reordering.
+    /// Null means no threshold is set. (optional)
+    /// </summary>
+    public int? MinStockLevel { get; set; }
 
     ///// <summary>
     ///// Collection of order items.
@@ -61,7 +72,6 @@ public class ProductEntity : BaseEntity
 
     ///// </summary>
     //public IReadOnlyCollection<OrderItemEntity> Items { get; set; } = new List<OrderItemEntity>();
-
 
     /// <summary>
     /// Single source of truth for technical/business constraints.
@@ -74,5 +84,7 @@ public class ProductEntity : BaseEntity
         public const int DescriptionMaxLength = 1000;
 
         public const int ImageUrlMaxLength = 500;
+
+        public const int SkuMaxLength = 50;
     }
 }

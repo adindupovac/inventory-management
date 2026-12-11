@@ -7,14 +7,14 @@ namespace Market.Application.Abstractions.Caching;
 /// with a non-empty <c>ConnectionStrings:Redis</c> it runs on Redis, and handlers do not change.
 /// </para>
 /// <para>
-/// Example — cache the public catalog home page (GetCatalogHomeQueryHandler) for 5 minutes:
+/// Example — cache catalog data (e.g. a public product list) for 5 minutes:
 /// <code>
 /// var version = await catalogCacheVersion.GetVersionAsync(ct);
 /// var key = $"catalog:v{version}:home:c{categoryLimit}:p{productLimit}";
 ///
 /// var dto = await cache.GetOrCreateAsync(key, token => LoadHomeFromDatabaseAsync(token), TimeSpan.FromMinutes(5), ct);
 /// </code>
-/// Every handler that changes the catalog (products, categories, promotions) then calls
+/// Every handler that changes the catalog (products, categories) then calls
 /// <see cref="ICatalogCacheVersionService.BumpVersionAsync"/> after <c>SaveChangesAsync</c>,
 /// so the next request uses a new key and reads fresh data.
 /// </para>

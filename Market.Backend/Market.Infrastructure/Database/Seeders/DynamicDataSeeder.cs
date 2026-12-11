@@ -35,7 +35,6 @@ public static class DynamicDataSeeder
         await SeedProductsAsync(context);
         await SeedSuppliersAsync(context);
         await SeedOrdersAsync(context);
-        await SeedPromotionsAsync(context);
         await SeedExchangeRatesAsync(context);
     }
 
@@ -264,6 +263,9 @@ public static class DynamicDataSeeder
                     Description = "14\" FHD+ IPS, Intel i7-1365U, 16GB RAM, 512GB SSD, Windows 11 Pro",
                     Price = 2899.00m,
                     StockQuantity = 15,
+                    Sku="RAC-001",
+                    PurchasePrice=2350.00m,
+                    MinStockLevel=5,
                     CategoryId = racunariCat.Id,
                     IsEnabled = true,
                     CreatedAtUtc = DateTime.UtcNow.AddDays(-20)
@@ -274,6 +276,9 @@ public static class DynamicDataSeeder
                     Description = "15.6\" 4K OLED Touch, Intel i9-13900H, 32GB RAM, 1TB SSD, RTX 4070",
                     Price = 3499.00m,
                     StockQuantity = 8,
+                    Sku="RAC-002",
+                    PurchasePrice=2900.00m,
+                    MinStockLevel=10,
                     CategoryId = racunariCat.Id,
                     IsEnabled = true,
                     CreatedAtUtc = DateTime.UtcNow.AddDays(-18)
@@ -284,6 +289,9 @@ public static class DynamicDataSeeder
                     Description = "AMD Ryzen 7 5700G, 16GB RAM, 512GB SSD, RTX 3060 Ti, Windows 11",
                     Price = 1899.00m,
                     StockQuantity = 12,
+                    Sku="RAC-003",
+                    PurchasePrice=1500.00m,
+                    MinStockLevel=5,
                     CategoryId = racunariCat.Id,
                     IsEnabled = true,
                     CreatedAtUtc = DateTime.UtcNow.AddDays(-15)
@@ -294,6 +302,9 @@ public static class DynamicDataSeeder
                     Description = "14\" QHD 165Hz, AMD Ryzen 9 7940HS, 32GB RAM, 1TB SSD, RTX 4060",
                     Price = 2699.00m,
                     StockQuantity = 6,
+                    Sku="RAC-004",
+                    PurchasePrice=2200.00m,
+                    MinStockLevel=8,
                     CategoryId = racunariCat.Id,
                     IsEnabled = true,
                     CreatedAtUtc = DateTime.UtcNow.AddDays(-12)
@@ -312,6 +323,9 @@ public static class DynamicDataSeeder
                     Description = "6.8\" AMOLED 2X, 12GB RAM, 512GB, Snapdragon 8 Gen 3, S Pen",
                     Price = 1699.00m,
                     StockQuantity = 25,
+                    Sku="MOB-001",
+                    PurchasePrice=1350.00m,
+                    MinStockLevel=10,
                     CategoryId = mobilniCat.Id,
                     IsEnabled = true,
                     CreatedAtUtc = DateTime.UtcNow.AddDays(-10)
@@ -322,6 +336,9 @@ public static class DynamicDataSeeder
                     Description = "6.7\" Super Retina XDR, A17 Pro, 256GB, Titanium Design",
                     Price = 1899.00m,
                     StockQuantity = 18,
+                    Sku="MOB-002",
+                    PurchasePrice=1500.00m,
+                    MinStockLevel=10,
                     CategoryId = mobilniCat.Id,
                     IsEnabled = true,
                     CreatedAtUtc = DateTime.UtcNow.AddDays(-9)
@@ -332,6 +349,8 @@ public static class DynamicDataSeeder
                     Description = "6.7\" LTPO OLED, Google Tensor G3, 12GB RAM, 256GB",
                     Price = 1299.00m,
                     StockQuantity = 20,
+                    Sku="MOB-003",
+                    PurchasePrice=1000.00m,
                     CategoryId = mobilniCat.Id,
                     IsEnabled = true,
                     CreatedAtUtc = DateTime.UtcNow.AddDays(-8)
@@ -342,6 +361,9 @@ public static class DynamicDataSeeder
                     Description = "6.73\" AMOLED, Snapdragon 8 Gen 3, 12GB RAM, 512GB, Leica Camera",
                     Price = 1099.00m,
                     StockQuantity = 30,
+                    Sku="MOB-004",
+                    PurchasePrice=850.00m,
+                    MinStockLevel=10,
                     CategoryId = mobilniCat.Id,
                     IsEnabled = true,
                     CreatedAtUtc = DateTime.UtcNow.AddDays(-7)
@@ -360,6 +382,9 @@ public static class DynamicDataSeeder
                     Description = "Wireless Performance Mouse, 8K DPI, USB-C, Bluetooth",
                     Price = 149.00m,
                     StockQuantity = 50,
+                    Sku="PER-001",
+                    PurchasePrice=105.00m,
+                    MinStockLevel=20,
                     CategoryId = periferijaCat.Id,
                     IsEnabled = true,
                     CreatedAtUtc = DateTime.UtcNow.AddDays(-6)
@@ -370,6 +395,9 @@ public static class DynamicDataSeeder
                     Description = "Wireless TKL, Hot-swappable, RGB Backlight, Gateron Switch",
                     Price = 189.00m,
                     StockQuantity = 35,
+                    Sku="PER-002",
+                    PurchasePrice=135.00m,
+                    MinStockLevel=15,
                     CategoryId = periferijaCat.Id,
                     IsEnabled = true,
                     CreatedAtUtc = DateTime.UtcNow.AddDays(-5)
@@ -380,6 +408,8 @@ public static class DynamicDataSeeder
                     Description = "27\" QHD IPS Monitor, USB-C Hub, 90W Power Delivery",
                     Price = 749.00m,
                     StockQuantity = 22,
+                    Sku="PER-003",
+                    PurchasePrice=590.00m,
                     CategoryId = periferijaCat.Id,
                     IsEnabled = true,
                     CreatedAtUtc = DateTime.UtcNow.AddDays(-4)
@@ -390,6 +420,9 @@ public static class DynamicDataSeeder
                     Description = "Professional USB Condenser Microphone, Multiple Patterns",
                     Price = 169.00m,
                     StockQuantity = 40,
+                    Sku="PER-004",
+                    PurchasePrice=120.00m,
+                    MinStockLevel=15,
                     CategoryId = periferijaCat.Id,
                     IsEnabled = true,
                     CreatedAtUtc = DateTime.UtcNow.AddDays(-3)
@@ -408,6 +441,9 @@ public static class DynamicDataSeeder
                     Description = "16-Core, 32-Thread Desktop Processor, 5.7 GHz Max Boost",
                     Price = 899.00m,
                     StockQuantity = 15,
+                    Sku="KOM-001",
+                    PurchasePrice=720.00m,
+                    MinStockLevel=5,
                     CategoryId = komponenteCat.Id,
                     IsEnabled = true,
                     CreatedAtUtc = DateTime.UtcNow.AddDays(-2)
@@ -418,6 +454,9 @@ public static class DynamicDataSeeder
                     Description = "16GB GDDR6X, Ray Tracing, DLSS 3, Ada Lovelace Architecture",
                     Price = 1899.00m,
                     StockQuantity = 10,
+                    Sku="KOM-002",
+                    PurchasePrice=1550.00m,
+                    MinStockLevel=12,
                     CategoryId = komponenteCat.Id,
                     IsEnabled = true,
                     CreatedAtUtc = DateTime.UtcNow.AddDays(-1)
@@ -428,6 +467,9 @@ public static class DynamicDataSeeder
                     Description = "2x16GB DDR5-6000 CL30, Intel XMP 3.0, AMD EXPO",
                     Price = 249.00m,
                     StockQuantity = 45,
+                    Sku="KOM-003",
+                    PurchasePrice=180.00m,
+                    MinStockLevel=20,
                     CategoryId = komponenteCat.Id,
                     IsEnabled = true,
                     CreatedAtUtc = DateTime.UtcNow
@@ -438,6 +480,9 @@ public static class DynamicDataSeeder
                     Description = "PCIe 4.0, 7450/6900 MB/s Read/Write, V-NAND Technology",
                     Price = 299.00m,
                     StockQuantity = 38,
+                    Sku="KOM-004",
+                    PurchasePrice=230.00m,
+                    MinStockLevel=15,
                     CategoryId = komponenteCat.Id,
                     IsEnabled = true,
                     CreatedAtUtc = DateTime.UtcNow
@@ -684,69 +729,6 @@ public static class DynamicDataSeeder
     }
 
     /// <summary>
-    /// Kreira demo promocije (baneri na početnoj stranici) ako ih još nema u bazi.
-    /// </summary>
-    private static async Task SeedPromotionsAsync(DatabaseContext context)
-    {
-        if (await context.Promotions.AnyAsync())
-            return;
-
-        var promotions = new List<PromotionEntity>
-        {
-            new PromotionEntity
-            {
-                Title = "Zimska rasprodaja - Do 50% popusta!",
-                ImageUrl = "https://images.unsplash.com/photo-1491002052546-bf38f186af56?w=800&h=300&fit=crop",
-                TargetUrl = "/products?category=zimska-oprema",
-                SortOrder = 1,
-                IsActive = true,
-                CreatedAtUtc = DateTime.UtcNow.AddDays(-30)
-            },
-            new PromotionEntity
-            {
-                Title = "Novi proizvodi - Pogledajte kolekciju",
-                ImageUrl = "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=800&h=300&fit=crop",
-                TargetUrl = "/products?sort=newest",
-                SortOrder = 2,
-                IsActive = true,
-                CreatedAtUtc = DateTime.UtcNow.AddDays(-25)
-            },
-            new PromotionEntity
-            {
-                Title = "Besplatna dostava za narudžbe preko 50 BAM",
-                ImageUrl = "https://images.unsplash.com/photo-1566576721346-d4a3b4eaeb55?w=800&h=300&fit=crop",
-                TargetUrl = null,
-                SortOrder = 3,
-                IsActive = true,
-                CreatedAtUtc = DateTime.UtcNow.AddDays(-20)
-            },
-            new PromotionEntity
-            {
-                Title = "Akcija - Brendirana oprema -30%",
-                ImageUrl = "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=800&h=300&fit=crop",
-                TargetUrl = "/products?brand=premium",
-                SortOrder = 4,
-                IsActive = true,
-                CreatedAtUtc = DateTime.UtcNow.AddDays(-15)
-            },
-            new PromotionEntity
-            {
-                Title = "Loyalty program - Sakupljajte bodove",
-                ImageUrl = "https://images.unsplash.com/photo-1556742393-d75f468bfcb0?w=800&h=300&fit=crop",
-                TargetUrl = "/loyalty",
-                SortOrder = 5,
-                IsActive = true,
-                CreatedAtUtc = DateTime.UtcNow.AddDays(-10)
-            }
-        };
-
-        context.Promotions.AddRange(promotions);
-        await context.SaveChangesAsync();
-
-        Console.WriteLine($"✅ Dynamic seed: {promotions.Count} promotions added.");
-    }
-
-    /// <summary>
     /// Približni kursevi za USD, CHF, GBP i RSD na četiri datuma u 2026, da konverzija radi odmah nakon pokretanja.
     /// Valute i fiksni kurs EUR (1,95583) dolaze iz migracije (StaticDataSeeder).
     /// Nisu stvarni kursevi: u produkciji ih unosi administrator ili se preuzimaju preko ExchangeRates:Provider.
@@ -810,7 +792,7 @@ public static class DynamicDataSeeder
     /// </summary>
     private static OrderItemEntity CreateOrderItem(
         ProductEntity product,
-        decimal quantity,
+        int quantity,
         decimal discountPercent)
     {
         var unitPrice = product.Price;

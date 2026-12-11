@@ -31,7 +31,7 @@ public class OrderItemEntity : BaseEntity
     /// <summary>
     /// Quantity of the product ordered.
     /// </summary>
-    public required decimal Quantity { get; set; }
+    public required int Quantity { get; set; }
 
     /// <summary>
     /// Unit price of the product at the time of order.
