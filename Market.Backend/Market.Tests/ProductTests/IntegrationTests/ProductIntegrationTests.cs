@@ -34,6 +34,7 @@ public class ProductIntegrationTests
         var response = await adminClient.PostAsJsonAsync("/Products", new
         {
             Name = name,
+            Sku = $"T-{Guid.NewGuid():N}",
             Price = 10m,
             StockQuantity = 5,
             CategoryId = categories!.Items[0].Id,
@@ -76,7 +77,7 @@ public class ProductIntegrationTests
         // Act
         var available = await admin.GetFromJsonAsync<CheckProductNameAvailabilityQueryDto>(
             $"/Products/name-available?name={name.ToUpperInvariant()}");
-        var response = await admin.PostAsJsonAsync("/Products", new { Name = name.ToUpperInvariant(), Price = 1m, CategoryId = 1 });
+        var response = await admin.PostAsJsonAsync("/Products", new { Name = name.ToUpperInvariant(), Sku = $"T-{Guid.NewGuid():N}", Price = 1m, CategoryId = 1 });
 
         // Assert
         // (the unique name needs the database, so the handler checks it: 409, not a field error from the validator)
@@ -97,7 +98,7 @@ public class ProductIntegrationTests
         await CreateProductAsync(admin, first, isEnabled: true);
         var secondId = await CreateProductAsync(admin, second, isEnabled: true);
         var categories = await admin.GetFromJsonAsync<PageResult<ListProductCategoriesQueryDto>>("/ProductCategories?onlyEnabled=true");
-        object Body(string name) => new { Name = name, Price = 10m, StockQuantity = 5, CategoryId = categories!.Items[0].Id, IsEnabled = true };
+        object Body(string name) => new { Name = name, Sku = $"T-{Guid.NewGuid():N}", Price = 10m, StockQuantity = 5, CategoryId = categories!.Items[0].Id, IsEnabled = true };
 
         // Act
         var duplicate = await admin.PutAsJsonAsync($"/Products/{secondId}", Body(first.ToUpperInvariant()));

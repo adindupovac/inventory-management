@@ -5,7 +5,7 @@ public sealed class CreateProductCommandValidator : AbstractValidator<CreateProd
     public CreateProductCommandValidator()
     {
         // Only the request itself is checked here (no database access, see ValidationBehavior).
-        // The unique name needs the database, so it is checked by the handler (409).
+        // The unique name and SKU need the database, so they are checked by the handler (409).
         RuleFor(x => x.Name)
             .NotEmpty().WithMessage("Naziv je obavezan.")
             .MaximumLength(ProductEntity.Constraints.NameMaxLength).WithMessage($"Naziv može imati najviše {ProductEntity.Constraints.NameMaxLength} znakova.");
@@ -15,6 +15,19 @@ public sealed class CreateProductCommandValidator : AbstractValidator<CreateProd
 
         RuleFor(x => x.Price)
             .GreaterThanOrEqualTo(0).WithMessage("Cijena ne može biti negativna.");
+
+        RuleFor(x => x.Sku)
+            .NotEmpty().WithMessage("Šifra je obavezna.")
+            .MaximumLength(ProductEntity.Constraints.SkuMaxLength)
+            .WithMessage($"Šifra može imati najviše {ProductEntity.Constraints.SkuMaxLength} znakova.")
+            .Matches("^[A-Za-z0-9-]+$")
+            .WithMessage("Šifra može sadržavati samo slova, brojeve i crticu.");
+
+        RuleFor(x => x.PurchasePrice)
+            .GreaterThanOrEqualTo(0).WithMessage("Nabavna cijena ne može biti negativna.");
+
+        RuleFor(x => x.MinStockLevel)
+            .GreaterThanOrEqualTo(0).WithMessage("Minimalna količina ne može biti negativna.");
 
         RuleFor(x => x.StockQuantity)
             .GreaterThanOrEqualTo(0).WithMessage("Količina na stanju ne može biti negativna.");

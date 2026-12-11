@@ -26,6 +26,7 @@ public class OrderIntegrationTests
         var response = await adminClient.PostAsJsonAsync("/Products", new
         {
             Name = $"Order test {Guid.NewGuid():N}",
+            Sku = $"T-{Guid.NewGuid():N}",
             Price = price,
             StockQuantity = 10,
             CategoryId = categories!.Items[0].Id,
