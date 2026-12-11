@@ -6,6 +6,7 @@ using Market.Application.Modules.Catalog.Products.Commands.Delete;
 using Market.Application.Modules.Catalog.Products.Commands.Image.Delete;
 using Market.Application.Modules.Catalog.Products.Commands.Image.Upload;
 using Market.Application.Modules.Catalog.Products.Commands.Update;
+using Market.Application.Modules.Catalog.Products.Commands.Status;
 using Market.Shared.Constants;
 
 namespace Market.API.Controllers;
@@ -38,6 +39,16 @@ public class ProductsController(ISender sender) : ControllerBase
     public async Task Delete(int id, CancellationToken ct)
     {
         await sender.Send(new DeleteProductCommand { Id = id }, ct);
+        // no return -> 204 No Content
+    }
+
+    [HttpPut("{id:int}/status")]
+    [Authorize(Policy = PolicyNames.Admin)]
+    public async Task SetStatus(int id, SetProductStatusCommand command, CancellationToken ct)
+    {
+        // ID from the route takes precedence
+        command.Id = id;
+        await sender.Send(command, ct);
         // no return -> 204 No Content
     }
 

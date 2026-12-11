@@ -18,12 +18,24 @@ public sealed class ListProductsQueryHandler(IAppDbContext ctx, IAppCurrentUser 
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
             var searchTerm = request.Search.Trim().ToLower();
-            q = q.Where(x => x.Name.ToLower().Contains(searchTerm));
+            q = q.Where(x => x.Name.ToLower().Contains(searchTerm)
+                          || x.Sku.ToLower().Contains(searchTerm));
         }
 
         if (request.CategoryId is not null)
         {
             q = q.Where(x => x.CategoryId == request.CategoryId);
+        }
+
+        if (request.IsEnabled is not null)
+        {
+            q = q.Where(x => x.IsEnabled == request.IsEnabled);
+        }
+
+        // Products without a threshold (MinStockLevel = null) are never "below" it.
+        if (request.BelowMinStock == true)
+        {
+            q = q.Where(x => x.MinStockLevel != null && x.StockQuantity < x.MinStockLevel);
         }
 
         // ThenBy(Id) makes the order stable (Name is not unique), so paging never skips or repeats rows.
