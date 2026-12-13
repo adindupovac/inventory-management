@@ -1,11 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.Text;
 
 namespace Market.Shared.Options
 {
     /// <summary>
-    /// "SupplierLogo" section: limits for supplier logo uploads (issue #7).
+    /// "SupplierLogo" section: limits for supplier logo uploads.
     /// </summary>
     public sealed class SupplierLogoOptions
     {
@@ -20,6 +21,7 @@ namespace Market.Shared.Options
         /// <summary>
         /// Largest accepted logo in bytes (default 2 MB).
         /// </summary>
+        [Range(1, AbsoluteMaxFileSizeBytes)]
         public int MaxFileSizeBytes { get; init; } = 2 * 1024 * 1024;
     }
 }
