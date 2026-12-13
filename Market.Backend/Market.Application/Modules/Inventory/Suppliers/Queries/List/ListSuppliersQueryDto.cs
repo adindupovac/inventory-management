@@ -14,5 +14,6 @@ namespace Market.Application.Modules.Inventory.Suppliers.Queries.List
         public string? City { get; init; }
         public required string DefaultCurrencyCode { get; init; }
         public required bool IsActive { get; init; }
+        public string? LogoUrl { get; init; }
     }
 }
