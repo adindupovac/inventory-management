@@ -19,5 +19,6 @@ namespace Market.Application.Modules.Inventory.Suppliers.Queries.GetById
         public required string DefaultCurrencyCode { get; init; }
         public required bool IsActive { get; init; }
         public string? Note { get; init; }
+        public string? LogoUrl { get; init; }
     }
 }

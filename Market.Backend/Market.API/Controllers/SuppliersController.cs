@@ -1,16 +1,11 @@
-﻿using Market.Application.Modules.Catalog.ProductCategories.Commands.Create;
-using Market.Application.Modules.Catalog.ProductCategories.Commands.Delete;
-using Market.Application.Modules.Catalog.ProductCategories.Commands.Update;
-using Market.Application.Modules.Catalog.ProductCategories.Queries.GetById;
-using Market.Application.Modules.Catalog.ProductCategories.Queries.List;
-using Market.Application.Modules.Inventory.Suppliers.Commands.Create;
+﻿using Market.Application.Modules.Inventory.Suppliers.Commands.Create;
 using Market.Application.Modules.Inventory.Suppliers.Commands.Delete;
 using Market.Application.Modules.Inventory.Suppliers.Commands.Update;
+using Market.Application.Modules.Inventory.Suppliers.Commands.Logo.Delete;
+using Market.Application.Modules.Inventory.Suppliers.Commands.Logo.Upload;
 using Market.Application.Modules.Inventory.Suppliers.Queries.GetById;
 using Market.Application.Modules.Inventory.Suppliers.Queries.List;
-using Market.Shared.Constants;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
+using Market.Shared.Options;
 
 namespace Market.API.Controllers
 {
@@ -46,5 +41,35 @@ namespace Market.API.Controllers
 
         [HttpDelete("{id:int}")]
         public async Task Delete(int id, CancellationToken ct) => await sender.Send(new DeleteSupplierCommand { Id = id }, ct);
+
+        private const long MaxLogoRequestSizeBytes =
+            SupplierLogoOptions.AbsoluteMaxFileSizeBytes + 64 * 1024;
+
+        [HttpPost("{id:int}/logo")]
+        [RequestSizeLimit(MaxLogoRequestSizeBytes)]
+        [RequestFormLimits(MultipartBodyLengthLimit = MaxLogoRequestSizeBytes)]
+        public async Task<UploadSupplierLogoCommandDto> UploadLogo(int id, IFormFile? file, CancellationToken ct)
+        {
+            var command = new UploadSupplierLogoCommand
+            {
+                Id = id,
+                Content = file is null ? [] : await ReadAllBytesAsync(file, ct),
+                ContentType = file?.ContentType ?? string.Empty
+            };
+            return await sender.Send(command, ct);
+        }
+
+        [HttpDelete("{id:int}/logo")]
+        public async Task DeleteLogo(int id, CancellationToken ct)
+        {
+            await sender.Send(new DeleteSupplierLogoCommand { Id = id }, ct);
+        }
+
+        private static async Task<byte[]> ReadAllBytesAsync(IFormFile file, CancellationToken ct)
+        {
+            using var buffer = new MemoryStream();
+            await file.CopyToAsync(buffer, ct);
+            return buffer.ToArray();
+        }
     }
 }

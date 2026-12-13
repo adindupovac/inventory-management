@@ -21,7 +21,8 @@ namespace Market.Application.Modules.Inventory.Suppliers.Queries.GetById
                 DefaultCurrencyId = x.DefaultCurrencyId,
                 DefaultCurrencyCode = x.DefaultCurrency!.Code,
                 IsActive = x.IsActive,
-                Note = x.Note
+                Note = x.Note,
+                LogoUrl = x.LogoUrl,
             }).FirstOrDefaultAsync(cancellationToken) ?? throw new MarketNotFoundException($"Dobavljač (ID={request.Id}) nije pronađen.");
         }
     }

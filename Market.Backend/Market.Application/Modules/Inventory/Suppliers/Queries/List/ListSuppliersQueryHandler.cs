@@ -35,6 +35,7 @@ namespace Market.Application.Modules.Inventory.Suppliers.Queries.List
                 City = x.City,
                 ContactPerson = x.ContactPerson,
                 Phone = x.Phone,
+                LogoUrl = x.LogoUrl,
             });
 
             return await PageResult<ListSuppliersQueryDto>.FromQueryableAsync(projected, request.Paging, cancellationToken);

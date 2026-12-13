@@ -89,6 +89,11 @@ public static class DependencyInjection
         services.AddOptions<FrontendOptions>()
             .Bind(configuration.GetSection(FrontendOptions.SectionName));
 
+        services.AddOptions<SupplierLogoOptions>()
+            .Bind(configuration.GetSection(SupplierLogoOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
         var smtpHost = configuration[$"{EmailOptions.SectionName}:{nameof(EmailOptions.Host)}"];
 
         if (string.IsNullOrWhiteSpace(smtpHost))
