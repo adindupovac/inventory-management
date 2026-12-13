@@ -23,6 +23,8 @@ namespace Market.Infrastructure.Database.Configurations.Inventory
             builder.HasIndex(x => x.TaxNumber).IsUnique().HasFilter("[IsDeleted] = 0 AND [TaxNumber] IS NOT NULL");
 
             builder.HasOne(x => x.DefaultCurrency).WithMany().HasForeignKey(x => x.DefaultCurrencyId).OnDelete(DeleteBehavior.Restrict);
+
+            builder.Property(x => x.LogoUrl).HasMaxLength(SupplierEntity.Constraints.LogoUrlMaxLength);
         }
     }
 }

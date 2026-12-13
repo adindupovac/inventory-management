@@ -21,6 +21,7 @@ namespace Market.Domain.Entities.Inventory
 
         public bool IsActive { get; set; } = true;
         public string? Note { get; set; }
+        public string? LogoUrl { get; set; }
 
         public static class Constraints
         {
@@ -32,6 +33,7 @@ namespace Market.Domain.Entities.Inventory
             public const int CityMaxLength = 100;
             public const int TaxNumberMaxLength = 13;
             public const int NoteMaxLength = 1000;
+            public const int LogoUrlMaxLength = 500;
         }
     }
 }
