@@ -19,6 +19,7 @@ public interface IAppDbContext
     DbSet<ExchangeRateEntity> ExchangeRates { get; }
 
     DbSet<SupplierEntity> Suppliers { get; }
+    DbSet<SupplierProductEntity> SupplierProducts { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct);
 }
