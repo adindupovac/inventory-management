@@ -1,12 +1,13 @@
-using Market.Application.Modules.Catalog.Products.Queries.List;
-using Market.Application.Modules.Catalog.Products.Queries.GetById;
-using Market.Application.Modules.Catalog.Products.Queries.NameAvailability;
 using Market.Application.Modules.Catalog.Products.Commands.Create;
 using Market.Application.Modules.Catalog.Products.Commands.Delete;
 using Market.Application.Modules.Catalog.Products.Commands.Image.Delete;
 using Market.Application.Modules.Catalog.Products.Commands.Image.Upload;
-using Market.Application.Modules.Catalog.Products.Commands.Update;
 using Market.Application.Modules.Catalog.Products.Commands.Status;
+using Market.Application.Modules.Catalog.Products.Commands.Update;
+using Market.Application.Modules.Catalog.Products.Queries.GetById;
+using Market.Application.Modules.Catalog.Products.Queries.List;
+using Market.Application.Modules.Catalog.Products.Queries.NameAvailability;
+using Market.Application.Modules.Inventory.SupplierProducts.Queries.ListByProduct;
 using Market.Shared.Constants;
 
 namespace Market.API.Controllers;
@@ -69,6 +70,14 @@ public class ProductsController(ISender sender) : ControllerBase
     public async Task<PageResult<ListProductsQueryDto>> List([FromQuery] ListProductsQuery query, CancellationToken ct)
     {
         var result = await sender.Send(query, ct);
+        return result;
+    }
+
+    [HttpGet("{id:int}/suppliers")]
+    [Authorize]
+    public async Task<List<ListProductSuppliersQueryDto>> ListSuppliers(int id, CancellationToken ct)
+    {
+        var result = await sender.Send(new ListProductSuppliersQuery { ProductId = id }, ct);
         return result;
     }
 
