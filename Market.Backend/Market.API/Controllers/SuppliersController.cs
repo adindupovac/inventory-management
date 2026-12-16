@@ -1,8 +1,12 @@
-﻿using Market.Application.Modules.Inventory.Suppliers.Commands.Create;
+﻿using Market.Application.Modules.Inventory.SupplierProducts.Commands.Create;
+using Market.Application.Modules.Inventory.SupplierProducts.Commands.Delete;
+using Market.Application.Modules.Inventory.SupplierProducts.Commands.Update;
+using Market.Application.Modules.Inventory.SupplierProducts.Queries.ListBySupplier;
+using Market.Application.Modules.Inventory.Suppliers.Commands.Create;
 using Market.Application.Modules.Inventory.Suppliers.Commands.Delete;
-using Market.Application.Modules.Inventory.Suppliers.Commands.Update;
 using Market.Application.Modules.Inventory.Suppliers.Commands.Logo.Delete;
 using Market.Application.Modules.Inventory.Suppliers.Commands.Logo.Upload;
+using Market.Application.Modules.Inventory.Suppliers.Commands.Update;
 using Market.Application.Modules.Inventory.Suppliers.Queries.GetById;
 using Market.Application.Modules.Inventory.Suppliers.Queries.List;
 using Market.Shared.Options;
@@ -63,6 +67,42 @@ namespace Market.API.Controllers
         public async Task DeleteLogo(int id, CancellationToken ct)
         {
             await sender.Send(new DeleteSupplierLogoCommand { Id = id }, ct);
+        }
+
+        [HttpGet("{supplierId:int}/products")]
+        public Task<PageResult<ListSupplierProductsQueryDto>> ListProducts(int supplierId, [FromQuery] string? search, [FromQuery] PageRequest paging, CancellationToken ct)
+        {
+            // The query is built here so SupplierId can only come from the route
+            // (with [FromQuery] ListSupplierProductsQuery, Swagger would also show ?supplierId=).
+            var query = new ListSupplierProductsQuery { SupplierId = supplierId, Search = search, Paging = paging };
+            return sender.Send(query, ct);
+        }
+
+        [HttpPost("{supplierId:int}/products")]
+        public async Task<ActionResult<int>> AddProduct(int supplierId, CreateSupplierProductCommand command, CancellationToken ct)
+        {
+            command.SupplierId = supplierId;
+            int id = await sender.Send(command, ct);
+
+            // There is no GET for a single supplier product,
+            // so there is no URL for CreatedAtAction; return 201 with the new ID.
+            return StatusCode(StatusCodes.Status201Created, new { id });
+        }
+
+        [HttpPut("{supplierId:int}/products/{id:int}")]
+        public async Task UpdateProduct(int supplierId, int id, UpdateSupplierProductCommand command, CancellationToken ct)
+        {
+            command.SupplierId = supplierId;
+            command.Id = id;
+            await sender.Send(command, ct);
+            // no return -> 204 No Content
+        }
+
+        [HttpDelete("{supplierId:int}/products/{id:int}")]
+        public async Task RemoveProduct(int supplierId, int id, CancellationToken ct)
+        {
+            await sender.Send(new DeleteSupplierProductCommand { SupplierId = supplierId, Id = id }, ct);
+            // no return -> 204 No Content
         }
 
         private static async Task<byte[]> ReadAllBytesAsync(IFormFile file, CancellationToken ct)

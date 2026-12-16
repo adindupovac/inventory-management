@@ -21,6 +21,8 @@ public partial class DatabaseContext : DbContext, IAppDbContext
 
     public DbSet<SupplierEntity> Suppliers => Set<SupplierEntity>();
 
+    public DbSet<SupplierProductEntity> SupplierProducts => Set<SupplierProductEntity>();
+
     private readonly TimeProvider _clock;
 
     public DatabaseContext(DbContextOptions<DatabaseContext> options, TimeProvider clock) : base(options)
