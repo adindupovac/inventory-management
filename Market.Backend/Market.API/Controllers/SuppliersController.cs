@@ -5,6 +5,7 @@ using Market.Application.Modules.Inventory.Suppliers.Commands.Logo.Delete;
 using Market.Application.Modules.Inventory.Suppliers.Commands.Logo.Upload;
 using Market.Application.Modules.Inventory.Suppliers.Queries.GetById;
 using Market.Application.Modules.Inventory.Suppliers.Queries.List;
+using Market.Application.Modules.Inventory.SupplierProducts.Commands.Create;
 using Market.Shared.Options;
 
 namespace Market.API.Controllers
@@ -63,6 +64,17 @@ namespace Market.API.Controllers
         public async Task DeleteLogo(int id, CancellationToken ct)
         {
             await sender.Send(new DeleteSupplierLogoCommand { Id = id }, ct);
+        }
+
+        [HttpPost("{supplierId:int}/products")]
+        public async Task<ActionResult<int>> AddProduct(int supplierId, CreateSupplierProductCommand command, CancellationToken ct)
+        {
+            command.SupplierId = supplierId;
+            int id = await sender.Send(command, ct);
+
+            // There is no GET for a single supplier product,
+            // so there is no URL for CreatedAtAction; return 201 with the new ID.
+            return StatusCode(StatusCodes.Status201Created, new { id });
         }
 
         private static async Task<byte[]> ReadAllBytesAsync(IFormFile file, CancellationToken ct)
