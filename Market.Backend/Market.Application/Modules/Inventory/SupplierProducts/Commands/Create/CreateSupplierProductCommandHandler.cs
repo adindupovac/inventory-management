@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Market.Application.Modules.Inventory.SupplierProducts.Common;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -19,8 +20,15 @@ namespace Market.Application.Modules.Inventory.SupplierProducts.Commands.Create
                 .FirstOrDefaultAsync(cancellationToken)
                 ?? throw new MarketNotFoundException($"Valuta (ID={request.CurrencyId}) nije pronađena.");
 
+            if (!currency.IsEnabled)
+                throw new MarketBusinessRuleException("supplierProduct.currency.disabled", "Odabrana valuta nije omogućena.");
+
+            if (await db.SupplierProducts.AnyAsync(x => x.SupplierId == request.SupplierId
+                && x.ProductId == request.ProductId, cancellationToken))
+                throw new MarketConflictException("Ovaj proizvod je već dodan ovom dobavljaču.");
+
             if (request.IsPreferred)
-                await ClearPreferredAsync(request.ProductId, cancellationToken);
+                await SupplierProductPreferred.ClearOthersAsync(db, request.ProductId, cancellationToken);
 
             var supplierProduct = new SupplierProductEntity
             {
@@ -36,14 +44,6 @@ namespace Market.Application.Modules.Inventory.SupplierProducts.Commands.Create
 
             await db.SaveChangesAsync(cancellationToken);
             return supplierProduct.Id;
-        }
-
-        private async Task ClearPreferredAsync(int productId, CancellationToken cancellationToken)
-        {
-            var preferred = await db.SupplierProducts.Where(x => x.ProductId == productId && x.IsPreferred).ToListAsync(cancellationToken);
-
-            foreach (var item in preferred)
-                item.IsPreferred = false;
         }
     }
 }
