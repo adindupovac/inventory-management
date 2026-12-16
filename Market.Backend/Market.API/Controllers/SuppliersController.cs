@@ -1,6 +1,7 @@
 ﻿using Market.Application.Modules.Inventory.SupplierProducts.Commands.Create;
 using Market.Application.Modules.Inventory.SupplierProducts.Commands.Delete;
 using Market.Application.Modules.Inventory.SupplierProducts.Commands.Update;
+using Market.Application.Modules.Inventory.SupplierProducts.Queries.ListBySupplier;
 using Market.Application.Modules.Inventory.Suppliers.Commands.Create;
 using Market.Application.Modules.Inventory.Suppliers.Commands.Delete;
 using Market.Application.Modules.Inventory.Suppliers.Commands.Logo.Delete;
@@ -66,6 +67,15 @@ namespace Market.API.Controllers
         public async Task DeleteLogo(int id, CancellationToken ct)
         {
             await sender.Send(new DeleteSupplierLogoCommand { Id = id }, ct);
+        }
+
+        [HttpGet("{supplierId:int}/products")]
+        public Task<PageResult<ListSupplierProductsQueryDto>> ListProducts(int supplierId, [FromQuery] string? search, [FromQuery] PageRequest paging, CancellationToken ct)
+        {
+            // The query is built here so SupplierId can only come from the route
+            // (with [FromQuery] ListSupplierProductsQuery, Swagger would also show ?supplierId=).
+            var query = new ListSupplierProductsQuery { SupplierId = supplierId, Search = search, Paging = paging };
+            return sender.Send(query, ct);
         }
 
         [HttpPost("{supplierId:int}/products")]
