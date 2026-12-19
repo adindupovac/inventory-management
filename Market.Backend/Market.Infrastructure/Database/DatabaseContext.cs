@@ -2,6 +2,7 @@
 using Market.Domain.Entities.Finance;
 using Market.Domain.Entities.Inventory;
 using Market.Domain.Entities.Sales;
+using Market.Domain.Entities.Settings;
 
 namespace Market.Infrastructure.Database;
 
@@ -22,6 +23,8 @@ public partial class DatabaseContext : DbContext, IAppDbContext
     public DbSet<SupplierEntity> Suppliers => Set<SupplierEntity>();
 
     public DbSet<SupplierProductEntity> SupplierProducts => Set<SupplierProductEntity>();
+
+    public DbSet<AppSettingsEntity> AppSettings => Set<AppSettingsEntity>();
 
     private readonly TimeProvider _clock;
 
