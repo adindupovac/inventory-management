@@ -1,9 +1,4 @@
-﻿using Market.Domain.Entities.Finance;
-using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace Market.Application.Modules.Settings.AppSettings.Queries.Get
+﻿namespace Market.Application.Modules.Settings.AppSettings.Queries.Get
 {
     public class GetAppSettingsQueryDto
     {
@@ -13,9 +8,9 @@ namespace Market.Application.Modules.Settings.AppSettings.Queries.Get
         public required int RefundPeriodDays { get; init; }
         public required int ReportDefaultPeriodDays { get; init; }
         public required string CompanyName { get; init; }
-        public required string? CompanyAddress { get; init; }
-        public required string? CompanyTaxNumber { get; init; }
-        public required DateTime? ModifiedAtUtc { get; init; }
-        public required string? ModifiedByUserName { get; init; }
+        public string? CompanyAddress { get; init; }
+        public string? CompanyTaxNumber { get; init; }
+        public DateTime? ModifiedAtUtc { get; init; }
+        public string? ModifiedByUserName { get; init; }
     }
 }
