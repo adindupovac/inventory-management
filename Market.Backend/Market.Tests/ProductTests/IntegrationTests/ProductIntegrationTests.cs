@@ -3,6 +3,7 @@ using Market.Application.Modules.Catalog.ProductCategories.Queries.List;
 using Market.Application.Modules.Catalog.Products.Commands.Image.Upload;
 using Market.Application.Modules.Catalog.Products.Queries.List;
 using Market.Application.Modules.Catalog.Products.Queries.NameAvailability;
+using Market.Application.Modules.Settings.AppSettings.Queries.Get;
 using Market.Shared.Dtos;
 using System.Net;
 using System.Net.Http.Headers;
@@ -220,12 +221,14 @@ public class ProductIntegrationTests
     }
 
     [Fact]
-    public async Task Get_Products_BelowMinStock_ReturnsOnlyProductsUnderThreshold()
+    public async Task Get_Products_BelowMinStock_UsesOwnThresholdOrDefaultFromSettings()
     {
         // Arrange
         var admin = await _factory.GetAuthenticatedClientAsync();
         var categories = await admin.GetFromJsonAsync<PageResult<ListProductCategoriesQueryDto>>(
             "/ProductCategories?onlyEnabled=true");
+        var settings = await admin.GetFromJsonAsync<GetAppSettingsQueryDto>("/Settings");
+        var defaultMin = settings!.DefaultMinStockLevel;
         var prefix = $"Min {Guid.NewGuid():N}";
         object Body(string suffix, int stock, int? min) => new
         {
@@ -237,15 +240,23 @@ public class ProductIntegrationTests
             CategoryId = categories!.Items[0].Id
         };
 
-        (await admin.PostAsJsonAsync("/Products", Body("low", 2, 5))).EnsureSuccessStatusCode();
-        (await admin.PostAsJsonAsync("/Products", Body("ok", 10, 5))).EnsureSuccessStatusCode();
-        (await admin.PostAsJsonAsync("/Products", Body("none", 0, null))).EnsureSuccessStatusCode();
+        (await admin.PostAsJsonAsync("/Products", Body("own-low", 2, 5))).EnsureSuccessStatusCode();
+        (await admin.PostAsJsonAsync("/Products", Body("own-ok", 10, 5))).EnsureSuccessStatusCode();
+        (await admin.PostAsJsonAsync("/Products", Body("default-low", defaultMin - 1, null))).EnsureSuccessStatusCode();
+        (await admin.PostAsJsonAsync("/Products", Body("default-ok", defaultMin, null))).EnsureSuccessStatusCode();
 
         // Act
         var list = await admin.GetFromJsonAsync<PageResult<ListProductsQueryDto>>(
             $"/Products?belowMinStock=true&search={prefix}");
 
         // Assert
-        Assert.Equal($"{prefix} low", Assert.Single(list!.Items).Name);
+        Assert.Equal(
+            new[] { $"{prefix} default-low", $"{prefix} own-low" },
+            list!.Items.Select(x => x.Name).OrderBy(x => x).ToArray());
+
+        var defaultLow = list.Items.Single(x => x.Name == $"{prefix} default-low");
+        Assert.Null(defaultLow.MinStockLevel);
+        Assert.Equal(defaultMin, defaultLow.EffectiveMinStockLevel);
+        Assert.True(defaultLow.IsBelowMinStock);
     }
 }

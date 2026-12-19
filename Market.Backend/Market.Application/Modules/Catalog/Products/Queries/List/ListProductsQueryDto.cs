@@ -8,6 +8,8 @@ public sealed class ListProductsQueryDto
     public required string Sku { get; set; }
     public required decimal PurchasePrice { get; set; }
     public required int? MinStockLevel { get; set; }
+    public required int EffectiveMinStockLevel { get; init; }
+    public required bool IsBelowMinStock { get; init; }
     public required decimal Price { get; set; }
     public required int StockQuantity { get; set; }
     public required string CategoryName { get; set; } //<-- treba poboljsati

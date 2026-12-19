@@ -1,10 +1,14 @@
-﻿namespace Market.Application.Modules.Catalog.Products.Queries.GetById;
+﻿using Market.Application.Modules.Settings.AppSettings.Common;
+
+namespace Market.Application.Modules.Catalog.Products.Queries.GetById;
 
 public class GetProductByIdQueryHandler(IAppDbContext context, IAppCurrentUser currentUser)
     : IRequestHandler<GetProductByIdQuery, GetProductByIdQueryDto>
 {
     public async Task<GetProductByIdQueryDto> Handle(GetProductByIdQuery request, CancellationToken cancellationToken)
     {
+        var defaultMinStockLevel = await AppSettingsReader.GetDefaultMinStockLevelAsync(context, cancellationToken);
+
         var q = context.Products
             .Where(c => c.Id == request.Id);
 
@@ -25,6 +29,8 @@ public class GetProductByIdQueryHandler(IAppDbContext context, IAppCurrentUser c
                 Sku = x.Sku,
                 PurchasePrice = x.PurchasePrice,
                 MinStockLevel = x.MinStockLevel,
+                EffectiveMinStockLevel = x.MinStockLevel ?? defaultMinStockLevel,
+                IsBelowMinStock = x.StockQuantity < (x.MinStockLevel ?? defaultMinStockLevel),
                 Price = x.Price,
                 StockQuantity = x.StockQuantity,
                 CategoryName = x.Category!.Name,
