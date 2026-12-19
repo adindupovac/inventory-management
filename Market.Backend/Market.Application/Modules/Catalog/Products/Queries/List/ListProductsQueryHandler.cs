@@ -1,4 +1,6 @@
-﻿namespace Market.Application.Modules.Catalog.Products.Queries.List;
+﻿using Market.Application.Modules.Settings.AppSettings.Common;
+
+namespace Market.Application.Modules.Catalog.Products.Queries.List;
 
 public sealed class ListProductsQueryHandler(IAppDbContext ctx, IAppCurrentUser currentUser)
         : IRequestHandler<ListProductsQuery, PageResult<ListProductsQueryDto>>
@@ -6,6 +8,8 @@ public sealed class ListProductsQueryHandler(IAppDbContext ctx, IAppCurrentUser 
     public async Task<PageResult<ListProductsQueryDto>> Handle(
         ListProductsQuery request, CancellationToken ct)
     {
+        var defaultMinStockLevel = await AppSettingsReader.GetDefaultMinStockLevelAsync(ctx, ct);
+
         var q = ctx.Products.AsNoTracking();
 
         // Visitors and customers see only what can be ordered: enabled products in enabled categories.
@@ -32,10 +36,10 @@ public sealed class ListProductsQueryHandler(IAppDbContext ctx, IAppCurrentUser 
             q = q.Where(x => x.IsEnabled == request.IsEnabled);
         }
 
-        // Products without a threshold (MinStockLevel = null) are never "below" it.
+        // Products without their own threshold use the default from settings
         if (request.BelowMinStock == true)
         {
-            q = q.Where(x => x.MinStockLevel != null && x.StockQuantity < x.MinStockLevel);
+            q = q.Where(x => x.StockQuantity < (x.MinStockLevel ?? defaultMinStockLevel));
         }
 
         // ThenBy(Id) makes the order stable (Name is not unique), so paging never skips or repeats rows.
@@ -50,6 +54,8 @@ public sealed class ListProductsQueryHandler(IAppDbContext ctx, IAppCurrentUser 
                 Sku = x.Sku,
                 PurchasePrice = x.PurchasePrice,
                 MinStockLevel = x.MinStockLevel,
+                EffectiveMinStockLevel = x.MinStockLevel ?? defaultMinStockLevel,
+                IsBelowMinStock = x.StockQuantity < (x.MinStockLevel ?? defaultMinStockLevel),
                 Price = x.Price,
                 StockQuantity = x.StockQuantity,
                 CategoryName = x.Category!.Name,

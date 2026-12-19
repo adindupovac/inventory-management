@@ -1,4 +1,5 @@
 ﻿using Market.Domain.Entities.Finance;
+using Market.Domain.Entities.Settings;
 
 namespace Market.Infrastructure.Database.Seeders;
 
@@ -15,6 +16,7 @@ public static class StaticDataSeeder
     public static void Seed(ModelBuilder modelBuilder)
     {
         SeedCurrencies(modelBuilder);
+        SeedAppSettings(modelBuilder);
     }
 
     /// <summary>
@@ -43,5 +45,21 @@ public static class StaticDataSeeder
                 Source = "CBBiH (fiksni kurs)",
                 CreatedAtUtc = SeedDateUtc
             });
+    }
+
+    private static void SeedAppSettings(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<AppSettingsEntity>().HasData(new AppSettingsEntity
+        {
+            Id = AppSettingsEntity.SingletonId,
+            DefaultMinStockLevel = 5,
+            DefaultSaleCurrencyId = 1,
+            RefundPeriodDays = 14,
+            ReportDefaultPeriodDays = 30,
+            CompanyName = "Zalihe d.o.o.",
+            CompanyAddress = "Maršala Tita 1, Sarajevo",
+            CompanyTaxNumber = "4200000000002",
+            CreatedAtUtc = SeedDateUtc
+        });
     }
 }

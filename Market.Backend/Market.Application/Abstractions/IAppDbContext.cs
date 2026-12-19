@@ -21,5 +21,7 @@ public interface IAppDbContext
     DbSet<SupplierEntity> Suppliers { get; }
     DbSet<SupplierProductEntity> SupplierProducts { get; }
 
+    DbSet<AppSettingsEntity> AppSettings { get; }
+
     Task<int> SaveChangesAsync(CancellationToken ct);
 }
