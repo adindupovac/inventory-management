@@ -25,18 +25,20 @@ namespace Market.Application.Modules.Inventory.Suppliers.Queries.List
             if (request.IsActive is not null)
                 q = q.Where(x => x.IsActive == request.IsActive);
 
-            var projected = q.OrderBy(x => x.Name).ThenBy(x => x.Id).Select(x => new ListSuppliersQueryDto
-            {
-                Id = x.Id,
-                DefaultCurrencyCode = x.DefaultCurrency!.Code,
-                Email = x.Email,
-                IsActive = x.IsActive,
-                Name = x.Name,
-                City = x.City,
-                ContactPerson = x.ContactPerson,
-                Phone = x.Phone,
-                LogoUrl = x.LogoUrl,
-            });
+            var projected = ListSuppliersQuery.Sorting.Apply(q, request.SortBy, request.SortDirection)
+                .ThenBy(x => x.Id)
+                .Select(x => new ListSuppliersQueryDto
+                {
+                    Id = x.Id,
+                    DefaultCurrencyCode = x.DefaultCurrency!.Code,
+                    Email = x.Email,
+                    IsActive = x.IsActive,
+                    Name = x.Name,
+                    City = x.City,
+                    ContactPerson = x.ContactPerson,
+                    Phone = x.Phone,
+                    LogoUrl = x.LogoUrl,
+                });
 
             return await PageResult<ListSuppliersQueryDto>.FromQueryableAsync(projected, request.Paging, cancellationToken);
         }
