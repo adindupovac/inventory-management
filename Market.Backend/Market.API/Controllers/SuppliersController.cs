@@ -9,6 +9,7 @@ using Market.Application.Modules.Inventory.Suppliers.Commands.Logo.Upload;
 using Market.Application.Modules.Inventory.Suppliers.Commands.Update;
 using Market.Application.Modules.Inventory.Suppliers.Queries.GetById;
 using Market.Application.Modules.Inventory.Suppliers.Queries.List;
+using Market.Application.Modules.Inventory.Suppliers.Queries.Lookup;
 using Market.Shared.Options;
 
 namespace Market.API.Controllers
@@ -35,6 +36,9 @@ namespace Market.API.Controllers
 
         [HttpGet]
         public Task<PageResult<ListSuppliersQueryDto>> List([FromQuery] ListSuppliersQuery query, CancellationToken ct) => sender.Send(query, ct);
+
+        [HttpGet("lookup")]
+        public Task<List<SupplierLookupQueryDto>> Lookup([FromQuery] SupplierLookupQuery query, CancellationToken ct) => sender.Send(query, ct);
 
         [HttpPut("{id:int}")]
         public async Task Update(int id, UpdateSupplierCommand command, CancellationToken ct)
