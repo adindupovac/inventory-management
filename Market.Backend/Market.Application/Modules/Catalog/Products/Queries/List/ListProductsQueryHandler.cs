@@ -42,8 +42,9 @@ public sealed class ListProductsQueryHandler(IAppDbContext ctx, IAppCurrentUser 
             q = q.Where(x => x.StockQuantity < (x.MinStockLevel ?? defaultMinStockLevel));
         }
 
-        // ThenBy(Id) makes the order stable (Name is not unique), so paging never skips or repeats rows.
-        var projectedQuery = q.OrderBy(x => x.Name)
+        // Sorting by the column the client chose.
+        // ThenBy(Id) makes the order stable (e.g. many products with the same price), so paging never skips or repeats rows.
+        var projectedQuery = ListProductsQuery.Sorting.Apply(q, request.SortBy, request.SortDirection)
             .ThenBy(x => x.Id)
             .Select(x => new ListProductsQueryDto
             {
