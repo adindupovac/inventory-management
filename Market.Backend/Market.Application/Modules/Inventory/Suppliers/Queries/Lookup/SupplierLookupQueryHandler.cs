@@ -4,7 +4,7 @@
     {
         public async Task<List<SupplierLookupQueryDto>> Handle(SupplierLookupQuery request, CancellationToken cancellationToken)
         {
-            var term = (request.Term ?? string.Empty).Trim().ToLower();
+            var term = request.Term!.Trim().ToLower();
 
             return await db.Suppliers
                 .AsNoTracking()
