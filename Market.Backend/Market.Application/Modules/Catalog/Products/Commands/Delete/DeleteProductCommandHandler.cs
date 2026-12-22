@@ -25,6 +25,15 @@ public class DeleteProductCommandHandler(IAppDbContext context, IAppCurrentUser 
                 $"Proizvod {product.Name} se ne može obrisati jer se nalazi u narudžbama. " +
                 "Umjesto brisanja, onemogućite proizvod.");
 
+        var isUsedInPurchaseOrders = await context.PurchaseOrderItems
+            .AnyAsync(x => x.ProductId == product.Id, cancellationToken);
+
+        if (isUsedInPurchaseOrders)
+            throw new MarketConflictException(
+                $"Proizvod {product.Name} se ne može obrisati jer se nalazi u narudžbama dobavljačima. " +
+                "Umjesto brisanja, onemogućite proizvod."
+            );
+
         context.Products.Remove(product);
         await context.SaveChangesAsync(cancellationToken);
 
