@@ -20,6 +20,8 @@ public interface IAppDbContext
 
     DbSet<SupplierEntity> Suppliers { get; }
     DbSet<SupplierProductEntity> SupplierProducts { get; }
+    DbSet<PurchaseOrderEntity> PurchaseOrders { get; }
+    DbSet<PurchaseOrderItemEntity> PurchaseOrderItems { get; }
 
     DbSet<AppSettingsEntity> AppSettings { get; }
 
