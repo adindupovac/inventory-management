@@ -1,5 +1,6 @@
 ﻿using Market.Application.Modules.Inventory.PurchaseOrders.Commands.Create;
 using Market.Application.Modules.Inventory.PurchaseOrders.Queries.GetById;
+using Market.Application.Modules.Inventory.PurchaseOrders.Queries.List;
 
 namespace Market.API.Controllers
 {
@@ -19,5 +20,9 @@ namespace Market.API.Controllers
         [HttpGet("{id:int}")]
         public Task<GetPurchaseOrderByIdQueryDto> GetById(int id, CancellationToken ct) =>
             sender.Send(new GetPurchaseOrderByIdQuery { Id = id }, ct);
+
+        [HttpGet]
+        public Task<PageResult<ListPurchaseOrdersQueryDto>> List([FromQuery] ListPurchaseOrdersQuery query, CancellationToken ct) =>
+            sender.Send(query, ct);
     }
 }
