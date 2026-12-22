@@ -1,0 +1,287 @@
+﻿using Market.Application.Common;
+using Market.Application.Modules.Catalog.ProductCategories.Queries.List;
+using Market.Application.Modules.Catalog.Products.Queries.GetById;
+using Market.Application.Modules.Inventory.PurchaseOrders.Queries.GetById;
+using Market.Application.Modules.Inventory.PurchaseOrders.Queries.List;
+using Market.Domain.Entities.Finance;
+using Market.Domain.Entities.Inventory;
+using Market.Shared.Dtos;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace Market.Tests.PurchaseOrderTests.IntegrationTests
+{
+    [Collection(IntegrationTestCollection.Name)]
+    public class PurchaseOrderIntegrationTests
+    {
+        private const int BamId = 1;
+        private const int EurId = 2;
+
+        private readonly CustomWebApplicationFactory<Program> _factory;
+
+        public PurchaseOrderIntegrationTests(CustomWebApplicationFactory<Program> factory)
+        {
+            _factory = factory;
+        }
+
+        private static async Task<int> ReadIdAsync(HttpResponseMessage response)
+        {
+            response.EnsureSuccessStatusCode();
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            return body.GetProperty("id").GetInt32();
+        }
+
+        private static async Task<int> CreateSupplierAsync(HttpClient admin, bool isActive = true)
+        {
+            return await ReadIdAsync(await admin.PostAsJsonAsync("/Suppliers", new
+            {
+                Name = $"PoSupplier {Guid.NewGuid():N}",
+                Email = $"{Guid.NewGuid():N}@test.local",
+                DefaultCurrencyId = BamId,
+                IsActive = isActive
+            }));
+        }
+
+        private static async Task<int> CreateProductAsync(HttpClient admin, bool isEnabled = true)
+        {
+            var categories = await admin.GetFromJsonAsync<PageResult<ListProductCategoriesQueryDto>>("/ProductCategories?onlyEnabled=true");
+
+            return await ReadIdAsync(await admin.PostAsJsonAsync("/Products", new
+            {
+                Name = $"PoProduct {Guid.NewGuid():N}",
+                Sku = $"PO-{Guid.NewGuid():N}",
+                Price = 100m,
+                PurchasePrice = 80m,
+                StockQuantity = 7,
+                CategoryId = categories!.Items[0].Id,
+                IsEnabled = isEnabled
+            }));
+        }
+
+        private static Task<HttpResponseMessage> PostOrderAsync(HttpClient client, int supplierId, int currencyId, params object[] items)
+        {
+            return client.PostAsJsonAsync("/PurchaseOrders", new
+            {
+                SupplierId = supplierId,
+                CurrencyId = currencyId,
+                Items = items
+            });
+        }
+
+        private static object Item(int productId, int quantity = 1, decimal unitPrice = 10m) =>
+            new { ProductId = productId, Quantity = quantity, UnitPrice = unitPrice };
+
+        private static async Task<GetPurchaseOrderByIdQueryDto> GetOrderAsync(HttpClient client, int id) =>
+            (await client.GetFromJsonAsync<GetPurchaseOrderByIdQueryDto>($"/PurchaseOrders/{id}"))!;
+
+        [Fact]
+        public async Task Create_InEur_ReturnsCreated_AndSavesRateAndBothTotals()
+        {
+            // Arrange
+            var admin = await _factory.GetAuthenticatedClientAsync();
+            var supplierId = await CreateSupplierAsync(admin);
+            var firstProductId = await CreateProductAsync(admin);
+            var secondProductId = await CreateProductAsync(admin);
+
+            // Act
+            var response = await PostOrderAsync(admin, supplierId, EurId,
+                Item(firstProductId, quantity: 20, unitPrice: 82.50m),
+                Item(secondProductId, quantity: 10, unitPrice: 45.00m));
+
+            // Assert
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+            var order = await GetOrderAsync(admin, await ReadIdAsync(response));
+            Assert.Equal(PurchaseOrderStatusType.Draft, order.Status);
+            Assert.Equal(supplierId, order.SupplierId);
+            Assert.Equal("EUR", order.CurrencyCode);
+            Assert.Equal(ExchangeRateEntity.EurRateToBam, order.ExchangeRateToBase);
+            Assert.Equal(2100.00m, order.TotalAmount);
+            Assert.Equal(4107.24m, order.TotalAmountBase); // 2100 × 1.95583 = 4107.243
+
+            Assert.Equal(2, order.Items.Count);
+            var firstItem = order.Items.Single(x => x.ProductId == firstProductId);
+            Assert.Equal(20, firstItem.QuantityOrdered);
+            Assert.Equal(0, firstItem.QuantityReceived);
+            Assert.Equal(1650.00m, firstItem.LineTotal);
+        }
+
+        [Fact]
+        public async Task Create_DoesNotChangeStock()
+        {
+            // Arrange
+            var admin = await _factory.GetAuthenticatedClientAsync();
+            var supplierId = await CreateSupplierAsync(admin);
+            var productId = await CreateProductAsync(admin); // StockQuantity = 7
+
+            // Act
+            (await PostOrderAsync(admin, supplierId, BamId, Item(productId, quantity: 50))).EnsureSuccessStatusCode();
+
+            // Assert
+            var product = await admin.GetFromJsonAsync<GetProductByIdQueryDto>($"/Products/{productId}");
+            Assert.Equal(7, product!.StockQuantity);
+        }
+
+        [Fact]
+        public async Task Create_SecondOrderOfTheDay_GetsTheNextReferenceNumber()
+        {
+            // Arrange
+            var admin = await _factory.GetAuthenticatedClientAsync();
+            var supplierId = await CreateSupplierAsync(admin);
+            var productId = await CreateProductAsync(admin);
+
+            // Act
+            var first = await GetOrderAsync(admin, await ReadIdAsync(await PostOrderAsync(admin, supplierId, BamId, Item(productId))));
+            var second = await GetOrderAsync(admin, await ReadIdAsync(await PostOrderAsync(admin, supplierId, BamId, Item(productId))));
+
+            // Assert
+            Assert.Matches(@"^PO-\d{2}\.\d{2}\.\d{4}-\d{4}$", first.ReferenceNumber);
+            Assert.Equal(int.Parse(first.ReferenceNumber[^4..]) + 1, int.Parse(second.ReferenceNumber[^4..]));
+        }
+
+        [Fact]
+        public async Task Create_WithoutItems_ReturnsBadRequest()
+        {
+            // Arrange
+            var admin = await _factory.GetAuthenticatedClientAsync();
+            var supplierId = await CreateSupplierAsync(admin);
+
+            // Act
+            var response = await PostOrderAsync(admin, supplierId, BamId);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            var error = await response.Content.ReadFromJsonAsync<ErrorDto>();
+            Assert.Equal("items", Assert.Single(error!.Errors!).Field);
+        }
+
+        [Fact]
+        public async Task Create_WithQuantityZero_ReturnsBadRequestOnThatItem()
+        {
+            // Arrange
+            var admin = await _factory.GetAuthenticatedClientAsync();
+            var supplierId = await CreateSupplierAsync(admin);
+            var firstProductId = await CreateProductAsync(admin);
+            var secondProductId = await CreateProductAsync(admin);
+
+            // Act
+            var response = await PostOrderAsync(admin, supplierId, BamId,
+                Item(firstProductId),
+                Item(secondProductId, quantity: 0));
+
+            // Assert
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            var error = await response.Content.ReadFromJsonAsync<ErrorDto>();
+            Assert.Equal("items[1].quantity", Assert.Single(error!.Errors!).Field);
+        }
+
+        [Fact]
+        public async Task Create_InactiveSupplier_ReturnsConflict()
+        {
+            // Arrange
+            var admin = await _factory.GetAuthenticatedClientAsync();
+            var supplierId = await CreateSupplierAsync(admin, isActive: false);
+            var productId = await CreateProductAsync(admin);
+
+            // Act
+            var response = await PostOrderAsync(admin, supplierId, BamId, Item(productId));
+
+            // Assert
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task Create_DisabledProduct_ReturnsConflict()
+        {
+            // Arrange
+            var admin = await _factory.GetAuthenticatedClientAsync();
+            var supplierId = await CreateSupplierAsync(admin);
+            var productId = await CreateProductAsync(admin, isEnabled: false);
+
+            // Act
+            var response = await PostOrderAsync(admin, supplierId, BamId, Item(productId));
+
+            // Assert
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task GetById_UnknownId_ReturnsNotFound()
+        {
+            // Arrange
+            var admin = await _factory.GetAuthenticatedClientAsync();
+
+            // Act
+            var response = await admin.GetAsync($"/PurchaseOrders/{int.MaxValue}");
+
+            // Assert
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task List_FiltersBySupplierStatusAndPeriod()
+        {
+            // Arrange
+            var admin = await _factory.GetAuthenticatedClientAsync();
+            var supplierId = await CreateSupplierAsync(admin); // new supplier, so only this test's order is found
+            var productId = await CreateProductAsync(admin);
+            var id = await ReadIdAsync(await PostOrderAsync(admin, supplierId, BamId, Item(productId)));
+
+            var orderDay = DateOnly.FromDateTime((await GetOrderAsync(admin, id)).OrderedAtUtc);
+            var dayBefore = orderDay.AddDays(-1);
+
+            async Task<PageResult<ListPurchaseOrdersQueryDto>> ListAsync(string filters) =>
+                (await admin.GetFromJsonAsync<PageResult<ListPurchaseOrdersQueryDto>>(
+                    $"/PurchaseOrders?supplierId={supplierId}{filters}"))!;
+
+            // Act
+            var bySupplier = await ListAsync("");
+            var drafts = await ListAsync("&status=Draft");
+            var sent = await ListAsync("&status=Sent");
+            var onOrderDay = await ListAsync($"&dateFrom={orderDay:yyyy-MM-dd}&dateTo={orderDay:yyyy-MM-dd}");
+            var untilDayBefore = await ListAsync($"&dateTo={dayBefore:yyyy-MM-dd}");
+
+            // Assert
+            Assert.Equal(id, Assert.Single(bySupplier.Items).Id);
+            Assert.Equal(id, Assert.Single(drafts.Items).Id);
+            Assert.Empty(sent.Items);
+            Assert.Equal(id, Assert.Single(onOrderDay.Items).Id); // the whole last day is included
+            Assert.Empty(untilDayBefore.Items);
+        }
+
+        [Fact]
+        public async Task List_DateToBeforeDateFrom_ReturnsBadRequest()
+        {
+            // Arrange
+            var admin = await _factory.GetAuthenticatedClientAsync();
+
+            // Act
+            var response = await admin.GetAsync("/PurchaseOrders?dateFrom=2026-12-31&dateTo=2026-12-01");
+
+            // Assert
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            var error = await response.Content.ReadFromJsonAsync<ErrorDto>();
+            Assert.Equal("dateTo", Assert.Single(error!.Errors!).Field);
+        }
+
+        [Fact]
+        public async Task Delete_SupplierOrProductUsedInPurchaseOrder_ReturnsConflict()
+        {
+            // Arrange
+            var admin = await _factory.GetAuthenticatedClientAsync();
+            var supplierId = await CreateSupplierAsync(admin);
+            var productId = await CreateProductAsync(admin);
+            var id = await ReadIdAsync(await PostOrderAsync(admin, supplierId, BamId, Item(productId)));
+
+            // Act
+            var deleteSupplier = await admin.DeleteAsync($"/Suppliers/{supplierId}");
+            var deleteProduct = await admin.DeleteAsync($"/Products/{productId}");
+
+            // Assert
+            Assert.Equal(HttpStatusCode.Conflict, deleteSupplier.StatusCode);
+            Assert.Equal(HttpStatusCode.Conflict, deleteProduct.StatusCode);
+            Assert.Single((await GetOrderAsync(admin, id)).Items); // the order is still complete
+        }
+    }
+}
