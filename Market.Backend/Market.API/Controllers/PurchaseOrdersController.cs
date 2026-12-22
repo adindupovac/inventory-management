@@ -1,0 +1,28 @@
+﻿using Market.Application.Modules.Inventory.PurchaseOrders.Commands.Create;
+using Market.Application.Modules.Inventory.PurchaseOrders.Queries.GetById;
+using Market.Application.Modules.Inventory.PurchaseOrders.Queries.List;
+
+namespace Market.API.Controllers
+{
+    [ApiController]
+    [Authorize]
+    [Route("[controller]")]
+    public class PurchaseOrdersController(ISender sender) : ControllerBase
+    {
+        [HttpPost]
+        public async Task<ActionResult<int>> Create(CreatePurchaseOrderCommand command, CancellationToken ct)
+        {
+            int id = await sender.Send(command, ct);
+
+            return CreatedAtAction(nameof(GetById), new { id }, new { id });
+        }
+
+        [HttpGet("{id:int}")]
+        public Task<GetPurchaseOrderByIdQueryDto> GetById(int id, CancellationToken ct) =>
+            sender.Send(new GetPurchaseOrderByIdQuery { Id = id }, ct);
+
+        [HttpGet]
+        public Task<PageResult<ListPurchaseOrdersQueryDto>> List([FromQuery] ListPurchaseOrdersQuery query, CancellationToken ct) =>
+            sender.Send(query, ct);
+    }
+}
