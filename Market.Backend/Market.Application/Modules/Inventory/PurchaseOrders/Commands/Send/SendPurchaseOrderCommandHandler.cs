@@ -6,11 +6,11 @@
         {
             var purchaseOrder = await db.PurchaseOrders
                 .FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken)
-                ?? throw new MarketNotFoundException($"Narudžba dobavljaču (ID={request.Id}) nije pronađen.");
+                ?? throw new MarketNotFoundException($"Narudžba dobavljaču (ID={request.Id}) nije pronađena.");
 
             if (purchaseOrder.Status != PurchaseOrderStatusType.Draft)
                 throw new MarketBusinessRuleException("purchaseOrder.status.invalidTransition",
-                    $"Narudžba {purchaseOrder.ReferenceNumber} se ne može postlati jer je u statusu {purchaseOrder.Status}. " +
+                    $"Narudžba {purchaseOrder.ReferenceNumber} se ne može poslati jer je u statusu {purchaseOrder.Status}. " +
                     $"Poslati se može samo narudžba u statusu {PurchaseOrderStatusType.Draft}.");
 
             purchaseOrder.Status = PurchaseOrderStatusType.Sent;
