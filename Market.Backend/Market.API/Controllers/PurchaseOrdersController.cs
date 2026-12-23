@@ -1,4 +1,5 @@
 ﻿using Market.Application.Modules.Inventory.PurchaseOrders.Commands.Create;
+using Market.Application.Modules.Inventory.PurchaseOrders.Commands.Send;
 using Market.Application.Modules.Inventory.PurchaseOrders.Queries.GetById;
 using Market.Application.Modules.Inventory.PurchaseOrders.Queries.List;
 
@@ -15,6 +16,12 @@ namespace Market.API.Controllers
             int id = await sender.Send(command, ct);
 
             return CreatedAtAction(nameof(GetById), new { id }, new { id });
+        }
+
+        [HttpPut("{id:int}/send")]
+        public async Task Send(int id, CancellationToken ct)
+        {
+            await sender.Send(new SendPurchaseOrderCommand { Id = id }, ct);
         }
 
         [HttpGet("{id:int}")]
