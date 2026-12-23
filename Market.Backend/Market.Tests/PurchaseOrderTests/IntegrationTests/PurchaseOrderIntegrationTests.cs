@@ -9,6 +9,7 @@ using Market.Shared.Dtos;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Market.Tests.PurchaseOrderTests.IntegrationTests
 {
@@ -74,6 +75,30 @@ namespace Market.Tests.PurchaseOrderTests.IntegrationTests
 
         private static async Task<GetPurchaseOrderByIdQueryDto> GetOrderAsync(HttpClient client, int id) =>
             (await client.GetFromJsonAsync<GetPurchaseOrderByIdQueryDto>($"/PurchaseOrders/{id}"))!;
+
+        private static async Task<int> CreateDraftOrderAsync(HttpClient admin)
+        {
+            var supplierId = await CreateSupplierAsync(admin);
+            var productId = await CreateProductAsync(admin);
+
+            return await ReadIdAsync(await PostOrderAsync(admin, supplierId, BamId, Item(productId)));
+        }
+
+        private static Task<HttpResponseMessage> SendOrderAsync(HttpClient client, int id) =>
+            client.PutAsync($"/PurchaseOrders/{id}/send", null);
+
+        private static Task<HttpResponseMessage> CancelOrderAsync(HttpClient client, int id) =>
+            client.PutAsync($"/PurchaseOrders/{id}/cancel", null);
+
+        private async Task SetStatusInDatabaseAsync(int id, PurchaseOrderStatusType status)
+        {
+            using var scope = _factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<DatabaseContext>();
+
+            var order = await db.PurchaseOrders.SingleAsync(x => x.Id == id);
+            order.Status = status;
+            await db.SaveChangesAsync();
+        }
 
         [Fact]
         public async Task Create_InEur_ReturnsCreated_AndSavesRateAndBothTotals()
@@ -282,6 +307,105 @@ namespace Market.Tests.PurchaseOrderTests.IntegrationTests
             Assert.Equal(HttpStatusCode.Conflict, deleteSupplier.StatusCode);
             Assert.Equal(HttpStatusCode.Conflict, deleteProduct.StatusCode);
             Assert.Single((await GetOrderAsync(admin, id)).Items); // the order is still complete
+        }
+
+        [Fact]
+        public async Task Send_DraftOrder_ChangesStatusToSent()
+        {
+            // Arrange
+            var admin = await _factory.GetAuthenticatedClientAsync();
+            var id = await CreateDraftOrderAsync(admin);
+
+            // Act
+            var response = await SendOrderAsync(admin, id);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+            Assert.Equal(PurchaseOrderStatusType.Sent, (await GetOrderAsync(admin, id)).Status);
+        }
+
+        [Fact]
+        public async Task Send_AlreadySentOrder_ReturnsConflict()
+        {
+            // Arrange
+            var admin = await _factory.GetAuthenticatedClientAsync();
+            var id = await CreateDraftOrderAsync(admin);
+            (await SendOrderAsync(admin, id)).EnsureSuccessStatusCode();
+
+            // Act
+            var response = await SendOrderAsync(admin, id);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            Assert.Equal(PurchaseOrderStatusType.Sent, (await GetOrderAsync(admin, id)).Status);
+        }
+
+        [Fact]
+        public async Task Send_CancelledOrder_ReturnsConflict()
+        {
+            // Arrange
+            var admin = await _factory.GetAuthenticatedClientAsync();
+            var id = await CreateDraftOrderAsync(admin);
+            (await CancelOrderAsync(admin, id)).EnsureSuccessStatusCode();
+
+            // Act
+            var response = await SendOrderAsync(admin, id);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            Assert.Equal(PurchaseOrderStatusType.Cancelled, (await GetOrderAsync(admin, id)).Status);
+        }
+
+        [Theory]
+        [InlineData(false)] // Draft → Cancelled
+        [InlineData(true)]  // Sent → Cancelled
+        public async Task Cancel_DraftOrSentOrder_ChangesStatusToCancelled(bool sendFirst)
+        {
+            // Arrange
+            var admin = await _factory.GetAuthenticatedClientAsync();
+            var id = await CreateDraftOrderAsync(admin);
+            if (sendFirst)
+                (await SendOrderAsync(admin, id)).EnsureSuccessStatusCode();
+
+            // Act
+            var response = await CancelOrderAsync(admin, id);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+            Assert.Equal(PurchaseOrderStatusType.Cancelled, (await GetOrderAsync(admin, id)).Status);
+        }
+
+        [Theory]
+        [InlineData(PurchaseOrderStatusType.PartiallyReceived)]
+        [InlineData(PurchaseOrderStatusType.Received)]
+        public async Task Cancel_OrderWithReceivedGoods_ReturnsConflict(PurchaseOrderStatusType status)
+        {
+            // Arrange
+            var admin = await _factory.GetAuthenticatedClientAsync();
+            var id = await CreateDraftOrderAsync(admin);
+            await SetStatusInDatabaseAsync(id, status);
+
+            // Act
+            var response = await CancelOrderAsync(admin, id);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            Assert.Equal(status, (await GetOrderAsync(admin, id)).Status);
+        }
+
+        [Fact]
+        public async Task SendAndCancel_UnknownId_ReturnNotFound()
+        {
+            // Arrange
+            var admin = await _factory.GetAuthenticatedClientAsync();
+
+            // Act
+            var send = await SendOrderAsync(admin, int.MaxValue);
+            var cancel = await CancelOrderAsync(admin, int.MaxValue);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.NotFound, send.StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, cancel.StatusCode);
         }
     }
 }
