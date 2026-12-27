@@ -1,5 +1,6 @@
 ﻿using Market.Application.Modules.Inventory.PurchaseOrders.Commands.Cancel;
 using Market.Application.Modules.Inventory.PurchaseOrders.Commands.Create;
+using Market.Application.Modules.Inventory.PurchaseOrders.Commands.CreateReceipt;
 using Market.Application.Modules.Inventory.PurchaseOrders.Commands.Send;
 using Market.Application.Modules.Inventory.PurchaseOrders.Queries.GetById;
 using Market.Application.Modules.Inventory.PurchaseOrders.Queries.List;
@@ -39,6 +40,15 @@ namespace Market.API.Controllers
         [HttpGet]
         public Task<PageResult<ListPurchaseOrdersQueryDto>> List([FromQuery] ListPurchaseOrdersQuery query, CancellationToken ct) =>
             sender.Send(query, ct);
+
+        [HttpPost("{id:int}/receipts")]
+        public async Task<ActionResult<int>> CreateReceipt(int id, CreatePurchaseOrderReceiptCommand command, CancellationToken ct)
+        {
+            command.PurchaseOrderId = id;
+            int receiptId = await sender.Send(command, ct);
+
+            return CreatedAtAction(nameof(ListReceipts), new { id }, new { id = receiptId });
+        }
 
         [HttpGet("{id:int}/receipts")]
         public Task<List<ListPurchaseOrderReceiptsQueryDto>> ListReceipts(int id, CancellationToken ct) =>
