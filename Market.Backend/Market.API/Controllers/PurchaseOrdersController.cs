@@ -3,6 +3,7 @@ using Market.Application.Modules.Inventory.PurchaseOrders.Commands.Create;
 using Market.Application.Modules.Inventory.PurchaseOrders.Commands.Send;
 using Market.Application.Modules.Inventory.PurchaseOrders.Queries.GetById;
 using Market.Application.Modules.Inventory.PurchaseOrders.Queries.List;
+using Market.Application.Modules.Inventory.PurchaseOrders.Queries.ListReceipts;
 
 namespace Market.API.Controllers
 {
@@ -38,5 +39,9 @@ namespace Market.API.Controllers
         [HttpGet]
         public Task<PageResult<ListPurchaseOrdersQueryDto>> List([FromQuery] ListPurchaseOrdersQuery query, CancellationToken ct) =>
             sender.Send(query, ct);
+
+        [HttpGet("{id:int}/receipts")]
+        public Task<List<ListPurchaseOrderReceiptsQueryDto>> ListReceipts(int id, CancellationToken ct) =>
+            sender.Send(new ListPurchaseOrderReceiptsQuery { PurchaseOrderId = id }, ct);
     }
 }
