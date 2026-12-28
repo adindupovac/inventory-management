@@ -3,13 +3,14 @@ using Market.Application.Modules.Catalog.ProductCategories.Queries.List;
 using Market.Application.Modules.Catalog.Products.Queries.GetById;
 using Market.Application.Modules.Inventory.PurchaseOrders.Queries.GetById;
 using Market.Application.Modules.Inventory.PurchaseOrders.Queries.List;
+using Market.Application.Modules.Inventory.PurchaseOrders.Queries.ListReceipts;
 using Market.Domain.Entities.Finance;
 using Market.Domain.Entities.Inventory;
 using Market.Shared.Dtos;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Market.Tests.PurchaseOrderTests.IntegrationTests
 {
@@ -89,6 +90,12 @@ namespace Market.Tests.PurchaseOrderTests.IntegrationTests
 
         private static Task<HttpResponseMessage> CancelOrderAsync(HttpClient client, int id) =>
             client.PutAsync($"/PurchaseOrders/{id}/cancel", null);
+
+        private static Task<HttpResponseMessage> PostReceiptAsync(HttpClient client, int orderId, params object[] items) =>
+            client.PostAsJsonAsync($"/PurchaseOrders/{orderId}/receipts", new { DeliveryNoteNumber = "OTP-2026-118", Items = items });
+
+        private static object ReceiptItem(int purchaseOrderItemId, int quantity) =>
+            new { PurchaseOrderItemId = purchaseOrderItemId, Quantity = quantity };
 
         private async Task SetStatusInDatabaseAsync(int id, PurchaseOrderStatusType status)
         {
@@ -406,6 +413,85 @@ namespace Market.Tests.PurchaseOrderTests.IntegrationTests
             // Assert
             Assert.Equal(HttpStatusCode.NotFound, send.StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, cancel.StatusCode);
+        }
+
+        [Fact]
+        public async Task Receive_InTwoParts_UpdatesStockAndStatus_AndListsBothReceipts()
+        {
+            // Arrange
+            var admin = await _factory.GetAuthenticatedClientAsync();
+            var productId = await CreateProductAsync(admin);
+            var id = await ReadIdAsync(await PostOrderAsync(admin, await CreateSupplierAsync(admin), BamId, Item(productId, 20)));
+            (await SendOrderAsync(admin, id)).EnsureSuccessStatusCode();
+            var orderItemId = (await GetOrderAsync(admin, id)).Items[0].Id;
+
+            // Act
+            var first = await PostReceiptAsync(admin, id, ReceiptItem(orderItemId, 15));
+            var statusAfterFirst = (await GetOrderAsync(admin, id)).Status;
+            var second = await PostReceiptAsync(admin, id, ReceiptItem(orderItemId, 5));
+            var statusAfterSecond = (await GetOrderAsync(admin, id)).Status;
+
+            // Assert
+            Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+            Assert.Equal(PurchaseOrderStatusType.PartiallyReceived, statusAfterFirst);
+            Assert.Equal(HttpStatusCode.Created, second.StatusCode);
+            Assert.Equal(PurchaseOrderStatusType.Received, statusAfterSecond);
+
+            var product = await admin.GetFromJsonAsync<GetProductByIdQueryDto>($"/Products/{productId}");
+            Assert.Equal(27, product!.StockQuantity); // 7 + 15 + 5
+
+            var receipts = await admin.GetFromJsonAsync<List<ListPurchaseOrderReceiptsQueryDto>>(second.Headers.Location);
+            Assert.Equal([5, 15], receipts!.Select(x => x.Items[0].Quantity)); // newest first
+            Assert.All(receipts!, x => Assert.Equal(orderItemId, x.Items[0].PurchaseOrderItemId));
+        }
+
+        [Fact]
+        public async Task Receive_WithQuantityZero_ReturnsBadRequestOnThatItem()
+        {
+            // Arrange
+            var admin = await _factory.GetAuthenticatedClientAsync();
+
+            // Act: the validator runs before the handler, so the order does not have to exist
+            var response = await PostReceiptAsync(admin, int.MaxValue, ReceiptItem(1, 5), ReceiptItem(2, 0));
+
+            // Assert
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            var error = await response.Content.ReadFromJsonAsync<ErrorDto>();
+            Assert.Equal("items[1].quantity", Assert.Single(error!.Errors!).Field);
+        }
+
+        [Fact]
+        public async Task Cancel_AfterPartialReceipt_ReturnsConflict()
+        {
+            // Arrange
+            var admin = await _factory.GetAuthenticatedClientAsync();
+            var productId = await CreateProductAsync(admin);
+            var id = await ReadIdAsync(await PostOrderAsync(admin, await CreateSupplierAsync(admin), BamId, Item(productId, 20)));
+            (await SendOrderAsync(admin, id)).EnsureSuccessStatusCode();
+            var orderItemId = (await GetOrderAsync(admin, id)).Items[0].Id;
+            (await PostReceiptAsync(admin, id, ReceiptItem(orderItemId, 1))).EnsureSuccessStatusCode();
+
+            // Act
+            var response = await CancelOrderAsync(admin, id);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            Assert.Equal(PurchaseOrderStatusType.PartiallyReceived, (await GetOrderAsync(admin, id)).Status);
+        }
+
+        [Fact]
+        public async Task Receipts_UnknownOrder_ReturnNotFound()
+        {
+            // Arrange
+            var admin = await _factory.GetAuthenticatedClientAsync();
+
+            // Act
+            var list = await admin.GetAsync($"/PurchaseOrders/{int.MaxValue}/receipts");
+            var create = await PostReceiptAsync(admin, int.MaxValue, ReceiptItem(1, 1));
+
+            // Assert
+            Assert.Equal(HttpStatusCode.NotFound, list.StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, create.StatusCode);
         }
     }
 }
