@@ -97,6 +97,22 @@ namespace Market.Tests.PurchaseOrderTests.IntegrationTests
         private static object ReceiptItem(int purchaseOrderItemId, int quantity) =>
             new { PurchaseOrderItemId = purchaseOrderItemId, Quantity = quantity };
 
+        private static Task<HttpResponseMessage> CloseOrderAsync(HttpClient client, int id, string reason) =>
+            client.PutAsJsonAsync($"/PurchaseOrders/{id}/close", new { Reason = reason });
+
+        // 20 pieces ordered, 15 received. The product had 7 in stock before that, so now it has 22.
+        private static async Task<(int OrderId, int ProductId)> CreatePartiallyReceivedOrderAsync(HttpClient admin)
+        {
+            var productId = await CreateProductAsync(admin);
+            var orderId = await ReadIdAsync(await PostOrderAsync(admin, await CreateSupplierAsync(admin), BamId, Item(productId, 20)));
+            (await SendOrderAsync(admin, orderId)).EnsureSuccessStatusCode();
+
+            var orderItemId = (await GetOrderAsync(admin, orderId)).Items[0].Id;
+            (await PostReceiptAsync(admin, orderId, ReceiptItem(orderItemId, 15))).EnsureSuccessStatusCode();
+
+            return (orderId, productId);
+        }
+
         private async Task SetStatusInDatabaseAsync(int id, PurchaseOrderStatusType status)
         {
             using var scope = _factory.Services.CreateScope();
@@ -492,6 +508,85 @@ namespace Market.Tests.PurchaseOrderTests.IntegrationTests
             // Assert
             Assert.Equal(HttpStatusCode.NotFound, list.StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, create.StatusCode);
+        }
+
+        [Fact]
+        public async Task Close_PartiallyReceivedOrder_SavesReasonAndTime_AndDoesNotChangeStock()
+        {
+            // Arrange
+            var admin = await _factory.GetAuthenticatedClientAsync();
+            var (id, productId) = await CreatePartiallyReceivedOrderAsync(admin);
+            var before = DateTime.UtcNow;
+
+            // Act
+            var response = await CloseOrderAsync(admin, id, "  Dobavljač nema preostalu količinu na stanju  ");
+
+            // Assert
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+
+            var order = await GetOrderAsync(admin, id);
+            Assert.Equal(PurchaseOrderStatusType.Closed, order.Status);
+            Assert.Equal("Dobavljač nema preostalu količinu na stanju", order.CloseReason);
+            Assert.InRange(order.ClosedAtUtc!.Value, before, DateTime.UtcNow);
+            Assert.Equal(15, order.Items[0].QuantityReceived); // the shortage of 5 stays visible
+
+            var product = await admin.GetFromJsonAsync<GetProductByIdQueryDto>($"/Products/{productId}");
+            Assert.Equal(22, product!.StockQuantity); // 7 + 15, the same as before closing
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("   ")]
+        public async Task Close_WithoutReason_ReturnsBadRequest_AndOrderStaysOpen(string reason)
+        {
+            // Arrange
+            var admin = await _factory.GetAuthenticatedClientAsync();
+            var (id, _) = await CreatePartiallyReceivedOrderAsync(admin);
+
+            // Act
+            var response = await CloseOrderAsync(admin, id, reason);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            var error = await response.Content.ReadFromJsonAsync<ErrorDto>();
+            Assert.Equal("reason", Assert.Single(error!.Errors!).Field);
+            Assert.Equal(PurchaseOrderStatusType.PartiallyReceived, (await GetOrderAsync(admin, id)).Status);
+        }
+
+        [Theory]
+        [InlineData(PurchaseOrderStatusType.Draft)]
+        [InlineData(PurchaseOrderStatusType.Sent)]
+        [InlineData(PurchaseOrderStatusType.Received)]
+        [InlineData(PurchaseOrderStatusType.Closed)]
+        [InlineData(PurchaseOrderStatusType.Cancelled)]
+        public async Task Close_OrderInWrongStatus_ReturnsConflict(PurchaseOrderStatusType status)
+        {
+            // Arrange
+            var admin = await _factory.GetAuthenticatedClientAsync();
+            var id = await CreateDraftOrderAsync(admin);
+            await SetStatusInDatabaseAsync(id, status);
+
+            // Act
+            var response = await CloseOrderAsync(admin, id, "Razlog");
+
+            // Assert
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            var order = await GetOrderAsync(admin, id);
+            Assert.Equal(status, order.Status);
+            Assert.Null(order.CloseReason);
+        }
+
+        [Fact]
+        public async Task Close_UnknownId_ReturnsNotFound()
+        {
+            // Arrange
+            var admin = await _factory.GetAuthenticatedClientAsync();
+
+            // Act
+            var response = await CloseOrderAsync(admin, int.MaxValue, "Razlog");
+
+            // Assert
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         }
     }
 }
