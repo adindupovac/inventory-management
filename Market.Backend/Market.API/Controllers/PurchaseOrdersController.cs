@@ -1,4 +1,5 @@
 ﻿using Market.Application.Modules.Inventory.PurchaseOrders.Commands.Cancel;
+using Market.Application.Modules.Inventory.PurchaseOrders.Commands.Close;
 using Market.Application.Modules.Inventory.PurchaseOrders.Commands.Create;
 using Market.Application.Modules.Inventory.PurchaseOrders.Commands.CreateReceipt;
 using Market.Application.Modules.Inventory.PurchaseOrders.Commands.Send;
@@ -31,6 +32,13 @@ namespace Market.API.Controllers
         public async Task Cancel(int id, CancellationToken ct)
         {
             await sender.Send(new CancelPurchaseOrderCommand { Id = id }, ct);
+        }
+
+        [HttpPut("{id:int}/close")]
+        public async Task Close(int id, ClosePurchaseOrderCommand command, CancellationToken ct)
+        {
+            command.Id = id;
+            await sender.Send(command, ct);
         }
 
         [HttpGet("{id:int}")]
