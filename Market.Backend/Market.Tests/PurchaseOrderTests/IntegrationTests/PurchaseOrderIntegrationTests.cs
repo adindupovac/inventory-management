@@ -10,6 +10,7 @@ using Market.Shared.Dtos;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 
 namespace Market.Tests.PurchaseOrderTests.IntegrationTests
@@ -587,6 +588,52 @@ namespace Market.Tests.PurchaseOrderTests.IntegrationTests
 
             // Assert
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task Pdf_ExistingOrder_ReturnsPdfFile()
+        {
+            // Arrange
+            var admin = await _factory.GetAuthenticatedClientAsync();
+            var id = await CreateDraftOrderAsync(admin);
+            var order = await GetOrderAsync(admin, id);
+
+            // Act
+            var response = await admin.GetAsync($"/PurchaseOrders/{id}/pdf");
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal("application/pdf", response.Content.Headers.ContentType!.MediaType);
+            Assert.Equal($"{order.ReferenceNumber}.pdf", response.Content.Headers.ContentDisposition!.FileNameStar);
+
+            var content = await response.Content.ReadAsByteArrayAsync();
+            Assert.Equal("%PDF-", Encoding.ASCII.GetString(content, 0, 5)); // every PDF file starts with this
+        }
+
+        [Fact]
+        public async Task Pdf_UnknownId_ReturnsNotFound()
+        {
+            // Arrange
+            var admin = await _factory.GetAuthenticatedClientAsync();
+
+            // Act
+            var response = await admin.GetAsync($"/PurchaseOrders/{int.MaxValue}/pdf");
+
+            // Assert
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task Pdf_WithoutToken_ReturnsUnauthorized()
+        {
+            // Arrange
+            var anonymous = _factory.CreateClient();
+
+            // Act
+            var response = await anonymous.GetAsync("/PurchaseOrders/1/pdf");
+
+            // Assert
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         }
     }
 }

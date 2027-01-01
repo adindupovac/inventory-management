@@ -4,6 +4,7 @@ using Market.Application.Modules.Inventory.PurchaseOrders.Commands.Create;
 using Market.Application.Modules.Inventory.PurchaseOrders.Commands.CreateReceipt;
 using Market.Application.Modules.Inventory.PurchaseOrders.Commands.Send;
 using Market.Application.Modules.Inventory.PurchaseOrders.Queries.GetById;
+using Market.Application.Modules.Inventory.PurchaseOrders.Queries.GetPdf;
 using Market.Application.Modules.Inventory.PurchaseOrders.Queries.List;
 using Market.Application.Modules.Inventory.PurchaseOrders.Queries.ListReceipts;
 
@@ -44,6 +45,13 @@ namespace Market.API.Controllers
         [HttpGet("{id:int}")]
         public Task<GetPurchaseOrderByIdQueryDto> GetById(int id, CancellationToken ct) =>
             sender.Send(new GetPurchaseOrderByIdQuery { Id = id }, ct);
+
+        [HttpGet("{id:int}/pdf")]
+        public async Task<FileContentResult> GetPdf(int id, CancellationToken ct)
+        {
+            var pdf = await sender.Send(new GetPurchaseOrderPdfQuery { Id = id }, ct);
+            return File(pdf.Content, "application/pdf", pdf.FileName);
+        }
 
         [HttpGet]
         public Task<PageResult<ListPurchaseOrdersQueryDto>> List([FromQuery] ListPurchaseOrdersQuery query, CancellationToken ct) =>
