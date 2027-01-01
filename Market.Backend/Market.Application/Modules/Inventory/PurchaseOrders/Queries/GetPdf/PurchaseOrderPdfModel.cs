@@ -18,5 +18,19 @@
         public required string ReferenceNumber { get; init; }
         public required DateTime OrderedAtUtc { get; init; }
         public DateTime? ExpectedDeliveryDate { get; init; }
+
+        public required string CurrencyCode { get; init; }
+        public required decimal TotalAmount { get; init; }
+
+        public required List<PurchaseOrderPdfModelItem> Items { get; init; }
+    }
+
+    public class PurchaseOrderPdfModelItem
+    {
+        public required string ProductName { get; init; }
+        public required string ProductSku { get; init; }
+        public required int Quantity { get; init; }
+        public required decimal UnitPrice { get; init; }
+        public required decimal LineTotal { get; init; }
     }
 }

@@ -27,7 +27,20 @@
                     SupplierEmail = x.Supplier.Email,
                     ReferenceNumber = x.ReferenceNumber,
                     OrderedAtUtc = x.OrderedAtUtc,
-                    ExpectedDeliveryDate = x.ExpectedDeliveryDate
+                    ExpectedDeliveryDate = x.ExpectedDeliveryDate,
+                    CurrencyCode = x.Currency!.Code,
+                    TotalAmount = x.TotalAmount,
+                    Items = x.Items
+                        .OrderBy(i => i.Id)
+                        .Select(i => new PurchaseOrderPdfModelItem
+                        {
+                            ProductName = i.Product!.Name,
+                            ProductSku = i.Product.Sku,
+                            Quantity = i.QuantityOrdered,
+                            UnitPrice = i.UnitPrice,
+                            LineTotal = i.LineTotal,
+                        })
+                        .ToList()
                 })
                 .FirstOrDefaultAsync(cancellationToken)
                 ?? throw new MarketNotFoundException($"Narudžba dobavljaču (ID={request.Id}) nije pronađena.");
